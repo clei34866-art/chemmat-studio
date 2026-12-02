@@ -292,6 +292,51 @@ def export_processed_data(resp: ModuleProcessResponse, fmt: str = "xlsx") -> byt
     if f == "json":
         return resp.model_dump_json(indent=2).encode("utf-8")
 
+    if f == "origin":
+        # OriginLab-compatible 3-header-row TSV (Row 1: Long Name, Row 2: Units, Row 3: Comments)
+        def _split_unit(lbl: str) -> tuple[str, str]:
+            if "(" in lbl and ")" in lbl:
+                base, rest = lbl.split("(", 1)
+                return base.replace("/", "").strip(), rest.rsplit(")", 1)[0].strip()
+            return lbl.strip(), ""
+
+        x_name, x_unit = _split_unit(resp.x_label)
+        y_name, y_unit = _split_unit(resp.y_label)
+        long_names: list[str] = []
+        units: list[str] = []
+        comments: list[str] = []
+        cols_data: list[list[float]] = []
+
+        for s in resp.series:
+            long_names.extend([x_name or "X", s.name])
+            units.extend([x_unit, y_unit])
+            comments.extend([resp.module.upper(), s.name])
+            cols_data.extend([s.x, s.y])
+            if s.y_err and len(s.y_err) == len(s.y):
+                long_names.append(f"{s.name} Error")
+                units.append(y_unit)
+                comments.append("±1σ Total Error")
+                cols_data.append(s.y_err)
+
+        if resp.fit_report and resp.fit_report.residual and resp.fit_report.residual.x:
+            res_d = resp.fit_report.residual
+            rx_n, rx_u = _split_unit(res_d.x_label)
+            ry_n, ry_u = _split_unit(res_d.y_label)
+            long_names.extend([f"Residual {rx_n}", ry_n])
+            units.extend([rx_u, ry_u])
+            comments.extend(["Residual X", f"R^2={resp.fit_report.r_squared:.5f}"])
+            cols_data.extend([res_d.x, res_d.y])
+
+        max_len = max((len(c) for c in cols_data), default=0)
+        out_lines = [
+            "\t".join(long_names),
+            "\t".join(units),
+            "\t".join(comments),
+        ]
+        for r in range(max_len):
+            out_lines.append("\t".join(f"{c[r]:.8g}" if r < len(c) else "" for c in cols_data))
+        return ("\ufeff" + "\n".join(out_lines)).encode("utf-8")
+
     if f == "csv":
         lines: list[str] = [f"# ChemMat Studio Export | Module: {resp.module} | Title: {resp.title}"]
         if resp.fit_report is not None:

@@ -141,7 +141,7 @@ async def process_module(
                 "stack_offset_pct", "prominence_pct", "min_distance_deg", "max_peaks",
                 "max_annotations", "extra_peak_positions", "excluded_peak_positions",
                 "wavelength_angstrom", "k_factor", "instrumental_fwhm_deg", "instrumental_method",
-                "enable_sensitivity", "skip_rows",
+                "cif_reference_peaks", "enable_sensitivity", "skip_rows",
             }
             return process_xrd(file_pairs, **{k: v for k, v in params.items() if k in allowed}, ground_truth=gt)
 
@@ -263,15 +263,17 @@ def export_figure_endpoint(req: FigureExportRequest) -> Response:
 @router.post("/export/data")
 def export_data_endpoint(req: DataExportRequest) -> Response:
     fmt = req.fmt.lower()
-    if fmt not in {"csv", "xlsx", "json"}:
+    if fmt not in {"csv", "xlsx", "json", "origin"}:
         raise HTTPException(status_code=400, detail=f"Unsupported data format: {req.fmt}")
     media_map = {
         "csv": "text/csv; charset=utf-8",
         "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "json": "application/json",
+        "origin": "text/tab-separated-values; charset=utf-8",
     }
+    ext = "tsv" if fmt == "origin" else fmt
     raw_bytes = export_processed_data(req.result, fmt=fmt)
-    filename = f"chemmat_{req.result.module}_processed.{fmt}"
+    filename = f"chemmat_{req.result.module}_{'origin' if fmt == 'origin' else 'processed'}.{ext}"
     return Response(
         content=raw_bytes,
         media_type=media_map[fmt],

@@ -34,6 +34,7 @@ import { JournalToolbar, type AppWorkspaceMode } from "./components/JournalToolb
 import { ManualContactAngle } from "./components/ManualContactAngle";
 import { ParameterInspector } from "./components/ParameterInspector";
 import { PlotWorkspace } from "./components/PlotWorkspace";
+import { PluginsView } from "./components/PluginsView";
 import { SampleLibraryView } from "./components/SampleLibraryView";
 import type {
   ComposerPanelItem,
@@ -189,7 +190,7 @@ export function App() {
     }
   };
 
-  const handleExportData = async (fmt: "csv" | "xlsx" | "json") => {
+  const handleExportData = async (fmt: "csv" | "xlsx" | "json" | "origin") => {
     if (!result) return;
     setExportBusy(fmt);
     try {
@@ -392,7 +393,11 @@ export function App() {
         }}
       />
 
-      {workspaceMode === "composer" ? (
+      {workspaceMode === "plugins" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <PluginsView journalStyle={journalStyle} />
+        </div>
+      ) : workspaceMode === "composer" ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <FigureComposerView
             panels={composerPanels}

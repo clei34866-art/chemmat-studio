@@ -15,6 +15,7 @@ from app.core.diagnostics import (
 from app.core.fitting import make_multi_pv_model_and_jac, nlls_fit_with_errors, pseudo_voigt
 from app.core.parser import parse_tabular_bytes
 from app.core.sensitivity import sweep_xrd_baseline_sensitivity
+from app.core.williamson_hall import compute_williamson_hall
 from app.schemas.models import (
     FitParameter,
     FitReport,
@@ -62,6 +63,7 @@ def process_xrd(
     k_factor: float = 0.89,
     instrumental_fwhm_deg: float = 0.0,
     instrumental_method: str = "gaussian",
+    cif_reference_peaks: list[dict[str, Any]] | None = None,
     enable_sensitivity: bool = True,
     skip_rows: int | None = None,
     ground_truth: dict[str, Any] | None = None,
@@ -389,9 +391,54 @@ def process_xrd(
             q_warnings.append(ann_warn)
 
     mean_d = float(np.mean(d_values)) if d_values else 0.0
+    # Optional user-supplied CIF theoretical Bragg reference sticks (zero built-in cards!)
+    if cif_reference_peaks and mode_low != "waterfall_3d":
+        stick_x: list[float] = []
+        stick_y: list[float] = []
+        scale_ref = 0.35 * max_int
+        for rp in cif_reference_peaks[:60]:
+            try:
+                tt_r = float(rp["two_theta_deg"])
+                rel_r = float(rp.get("rel_intensity_pct", 50.0)) / 100.0
+                if float(primary_x[0]) <= tt_r <= float(primary_x[-1]):
+                    stick_x.extend([tt_r, tt_r, tt_r])
+                    stick_y.extend([0.0, -scale_ref * rel_r, 0.0])
+            except (KeyError, TypeError, ValueError):
+                continue
+        if stick_x:
+            series_out.append(
+                SeriesData(
+                    name="User CIF Theoretical Peaks",
+                    x=stick_x,
+                    y=stick_y,
+                    kind="reference",
+                    line_style="solid",
+                )
+            )
+
+    # Williamson-Hall multi-peak crystallite size & microstrain joint analysis
+    wh_result = compute_williamson_hall(
+        fitted_centers,
+        fitted_fwhms,
+        wavelength_angstrom=wavelength_angstrom,
+        k_factor=k_factor,
+        instrumental_fwhm_deg=instrumental_fwhm_deg,
+        instrumental_method=instrumental_method,
+        suspect_flags=[str(r.get("质量标记", "正常")) for r in table_rows],
+    )
+    summary_metrics: dict[str, Any] = {
+        "n_peaks": n_pk,
+        "n_missed_peaks": len(missed),
+        "mean_crystallite_size_nm": round(mean_d, 3),
+        "r_squared": r2,
+        "rmse": rmse,
+    }
+    if wh_result is not None:
+        summary_metrics["williamson_hall"] = wh_result
+
     fit_report = FitReport(
-        model_name="Multi-Peak Pseudo-Voigt + Scherrer",
-        equation="D = K·λ / (β_corr · cosθ)",
+        model_name="Multi-Peak Pseudo-Voigt + Scherrer & Williamson-Hall",
+        equation="D = K·λ / (β_corr · cosθ); β·cosθ = Kλ/D_WH + 4ε·sinθ",
         r_squared=r2,
         rmse=rmse,
         reduced_chi_sq=chi2,
@@ -403,13 +450,7 @@ def process_xrd(
             y_label="Residual (Counts)",
             rmse=rmse,
         ),
-        summary_metrics={
-            "n_peaks": n_pk,
-            "n_missed_peaks": len(missed),
-            "mean_crystallite_size_nm": round(mean_d, 3),
-            "r_squared": r2,
-            "rmse": rmse,
-        },
+        summary_metrics=summary_metrics,
     )
 
     gt_comp: dict[str, Any] | None = None

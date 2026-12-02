@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes import router as api_router
 from app.api.stage2_routes import stage2_router
 from app.api.stage3_routes import stage3_router
+from app.api.stage4_routes import stage4_router
 
 DEFAULT_LOCAL_ORIGINS = [
     "http://127.0.0.1:8000",
@@ -46,8 +47,16 @@ app.add_middleware(
 app.include_router(api_router)
 app.include_router(stage2_router)
 app.include_router(stage3_router)
+app.include_router(stage4_router)
 
-FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+def _resolve_frontend_dist() -> Path:
+    env_dist = os.getenv("CHEMMAT_FRONTEND_DIST", "").strip()
+    if env_dist:
+        return Path(env_dist).resolve()
+    return Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+
+FRONTEND_DIST = _resolve_frontend_dist()
 if (FRONTEND_DIST / "assets").exists():
     app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST / "assets")), name="assets")
 

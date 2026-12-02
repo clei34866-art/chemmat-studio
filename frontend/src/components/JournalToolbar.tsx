@@ -9,12 +9,13 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   PlusSquare,
+  Puzzle,
   TrendingUp,
   Upload,
 } from "lucide-react";
 import type { JournalStyle, ModuleProcessResponse } from "../types";
 
-export type AppWorkspaceMode = "workbench" | "batch" | "library" | "composer";
+export type AppWorkspaceMode = "workbench" | "batch" | "library" | "composer" | "plugins";
 
 interface JournalToolbarProps {
   workspaceMode: AppWorkspaceMode;
@@ -25,7 +26,7 @@ interface JournalToolbarProps {
   exportBusy: string | null;
   composerCount: number;
   onExportFigure: (fmt: "png" | "svg" | "pdf", dpi: number) => void;
-  onExportData: (fmt: "csv" | "xlsx" | "json") => void;
+  onExportData: (fmt: "csv" | "xlsx" | "json" | "origin") => void;
   onExportRecipe: () => void;
   onImportRecipe: (file: File) => void;
   onOpenSaveToLibrary: () => void;
@@ -68,7 +69,7 @@ export const JournalToolbar: React.FC<JournalToolbarProps> = ({
                 ChemMat Studio
               </span>
               <span className="rounded bg-[#EFF6FF] px-1 py-0.5 text-[10px] font-semibold text-[#1D4ED8]">
-                v0.3
+                v0.4
               </span>
             </div>
             <p className="text-[10px] text-[#64748B]">本地优先 · 拟合+选区双误差</p>
@@ -123,7 +124,19 @@ export const JournalToolbar: React.FC<JournalToolbarProps> = ({
             }`}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
-            论文拼图{composerCount > 0 ? ` (${composerCount})` : ""}
+            拼图{composerCount > 0 ? `(${composerCount})` : ""}
+          </button>
+          <button
+            type="button"
+            onClick={() => onWorkspaceModeChange("plugins")}
+            className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 font-medium transition ${
+              workspaceMode === "plugins"
+                ? "bg-[#1D4ED8] text-white"
+                : "text-[#475569] hover:text-[#0F172A]"
+            }`}
+          >
+            <Puzzle className="h-3.5 w-3.5" />
+            插件
           </button>
         </div>
       </div>
@@ -231,6 +244,15 @@ export const JournalToolbar: React.FC<JournalToolbarProps> = ({
               className="rounded border border-[#E2E8F0] bg-white px-2 py-1.5 text-[11px] font-medium text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-40"
             >
               PDF
+            </button>
+            <button
+              type="button"
+              disabled={!result || Boolean(exportBusy)}
+              onClick={() => onExportData("origin")}
+              title="导出带 Long Name / Units / Comments 三行头的 OriginPro 可直接拖入 TSV"
+              className="rounded border border-[#E2E8F0] bg-white px-2 py-1.5 text-[11px] font-medium text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-40"
+            >
+              Origin
             </button>
             <button
               type="button"

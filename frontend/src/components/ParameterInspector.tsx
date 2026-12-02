@@ -1,5 +1,6 @@
-import React from "react";
-import { Play, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { Play, Plus, SlidersHorizontal, Trash2, Upload } from "lucide-react";
+import { calibrateXrdInstrumentApi, parseUserCifPeaksApi } from "../api";
 import type { ModuleName } from "../types";
 import { EmpiricalBadge } from "./EmpiricalBadge";
 
@@ -34,6 +35,10 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
   onContactAnglePreset,
   disabled,
 }) => {
+  const [xrdToolMsg, setXrdToolMsg] = useState<string | null>(null);
+  const stdInputRef = useRef<HTMLInputElement | null>(null);
+  const cifInputRef = useRef<HTMLInputElement | null>(null);
+
   const set = (key: string, val: unknown) => onChange({ ...params, [key]: val });
   const num = (key: string, fallback: number) =>
     params[key] !== undefined && params[key] !== null ? Number(params[key]) : fallback;
@@ -344,6 +349,85 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
                   </select>
                 </div>
               </div>
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => stdInputRef.current?.click()}
+                  className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-medium text-[#1D4ED8] hover:bg-[#EFF6FF]"
+                >
+                  <Upload className="h-3 w-3" />
+                  导入 Si/LaB₆ 标样提取 β_inst
+                </button>
+                <input
+                  ref={stdInputRef}
+                  type="file"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!f) return;
+                    try {
+                      const cal = await calibrateXrdInstrumentApi(f);
+                      set("instrumental_fwhm_deg", cal.recommended_beta_inst_deg);
+                      setXrdToolMsg(
+                        `标样 ${cal.filename}（${cal.n_peaks} 峰）：提取 β_inst = ${cal.recommended_beta_inst_deg}° ± ${cal.beta_inst_std_deg}°，请点击下方重算`
+                      );
+                    } catch (err) {
+                      setXrdToolMsg(err instanceof Error ? err.message : "标样校准失败");
+                    }
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#0F172A]">用户自建 CIF 理论峰叠加</span>
+                <span className="text-[10px] text-[#64748B]">零内置卡片</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => cifInputRef.current?.click()}
+                  className="inline-flex items-center gap-1 rounded border border-[#1D4ED8] bg-white px-2 py-1 text-[11px] font-medium text-[#1D4ED8] hover:bg-[#EFF6FF]"
+                >
+                  <Upload className="h-3 w-3" />
+                  导入本地 .cif 文件
+                </button>
+                {Array.isArray(params.cif_reference_peaks) && params.cif_reference_peaks.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      set("cif_reference_peaks", null);
+                      setXrdToolMsg("已清除 CIF 理论参考峰叠加");
+                    }}
+                    className="text-[11px] text-[#64748B] hover:text-[#DC2626]"
+                  >
+                    清除参考棒
+                  </button>
+                )}
+                <input
+                  ref={cifInputRef}
+                  type="file"
+                  accept=".cif"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!f) return;
+                    try {
+                      const cif = await parseUserCifPeaksApi(f, num("wavelength_angstrom", 1.5406));
+                      set("cif_reference_peaks", cif.peaks);
+                      setXrdToolMsg(
+                        `CIF ${cif.formula} (${cif.space_group})：按布拉格公式算得 ${cif.n_peaks} 条理论峰，点击下方重算叠加`
+                      );
+                    } catch (err) {
+                      setXrdToolMsg(err instanceof Error ? err.message : "CIF 解析失败");
+                    }
+                  }}
+                />
+              </div>
+              {xrdToolMsg && <p className="text-[10px] leading-snug text-[#1E40AF]">{xrdToolMsg}</p>}
             </div>
           </>
         )}

@@ -31,3 +31,7 @@ backend/tests/real_data/*
 
 # Local-first Sample Library SQLite database & attached lab blobs (never upload to git/cloud)
 backend/data/
+
+# PyInstaller Windows build artifacts
+/build/
+/dist/

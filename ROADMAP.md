@@ -56,6 +56,18 @@
 
 ---
 
+## 一期修订（v0.1 第四阶段及剩余科研项）：Williamson–Hall、自建 CIF 峰位、Origin 导出、开放插件与免安装打包
+
+| 任务项 | 核心交付 | 验收与实测结果 | 当前状态 |
+|---|---|---|---|
+| **S4-1 Williamson–Hall 联合分析 + Si/LaB₆ 标样校准** | `backend/app/core/williamson_hall.py` + XRD 面板集成：多峰联合解耦 $D_{\text{WH}} \pm \sigma$ 与晶格微应变 $\varepsilon \pm \sigma$；支持上传 Si/LaB₆ 标样自动提取 $\beta_{\text{inst}}$ 及 Caglioti $(U, V, W)$ | 合成含微应变 XRD 验证：$D_{\text{WH}}$ 误差 `< 6%`、$\varepsilon$ 误差 `< 12%`；Si 标样还原 $\beta_{\text{inst}} = 0.080^\circ$（误差 `< 0.005°`） | **已完成** |
+| **S4-2 用户自建 CIF 理论峰位叠加（零内置卡片）** | `backend/app/core/cif_calc.py` + `/api/xrd/cif-peaks`：纯数学 CIF 晶胞/对称操作解析，按布拉格公式与结构因子算得理论 $(hkl)$ 峰位并叠加为参考棒 | 金刚石结构 Si CIF 精确算得 `(111)=28.44°`、`(220)=47.30°`、`(311)=56.12°`、`(400)=69.13°`（误差 `< 0.03°`）并正确消光 `(200)` | **已完成** |
+| **S4-3 Origin 兼容导出（P3）** | `backend/app/core/exporter.py` 新增 `fmt="origin"`：UTF-8 BOM + 三行头（`Long Name` / `Units` / `Comments`）TSV，直接拖入 OriginPro 识别列名与单位 | 单测 + API 端到端导出验证通过 | **已完成** |
+| **S4-4 开放插件接口 + BET 官方示例插件** | `backend/app/core/plugins.py` + `plugins/example_bet_isotherm.py` + `PluginsView.tsx`：`plugins/*.py` 自动发现挂载，提供 BET 多点比表面积（含选区敏感性）示例 | BET 合成等温线 $S_{\text{BET}} = 250.0\text{ m}^2/\text{g}$ 实测误差 `< 1.5%` | **已完成** |
+| **S4-5 Windows 免安装 `.exe` 打包套件** | `packaging/launcher.py` + `chemmat_studio.spec` + `build_windows_exe.ps1` + `packaging/README.md`：自动找空闲本机端口启动并拉起浏览器，保留本地可写 `data/` 与 `plugins/` | 路径解析与空闲端口分配单测通过；全量 `46 passed, 1 skipped`；截图存档至 `qa-screenshots/stage4-*.png` | **已完成** |
+
+---
+
 ## 二期（Phase 2）：科研工作台升级（已取消排期，以后再议）
 
 > **范围变更说明**：按用户 2026-11-24 16:18 决定，本项目做到一期全部完成并开源发布即止；二期排期全部取消并作废，后续等用户明确指示后再议。

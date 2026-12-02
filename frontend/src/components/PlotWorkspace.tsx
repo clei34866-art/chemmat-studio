@@ -92,6 +92,15 @@ export const PlotWorkspace: React.FC<PlotWorkspaceProps> = ({
   const comparisonPanels = result.comparison_panels || [];
   const urbach = result.urbach_energy || null;
   const sensitivity = result.sensitivity || null;
+  const wh = (fit?.summary_metrics?.williamson_hall ?? null) as {
+    n_peaks_used: number;
+    crystallite_size_nm: number | null;
+    crystallite_size_se_nm: number | null;
+    microstrain_pct: number;
+    microstrain_se_pct: number;
+    r_squared: number;
+    negative_intercept_warning?: boolean;
+  } | null;
   const hasSeriousWarning = qWarnings.some((w) => w.severity === "warning" || w.severity === "error");
 
   return (
@@ -327,6 +336,49 @@ export const PlotWorkspace: React.FC<PlotWorkspaceProps> = ({
 
           <div className="mt-2 rounded border border-[#E2E8F0] bg-white p-1">
             <SensitivityStripChart sensitivity={sensitivity} journalStyle={journalStyle} />
+          </div>
+        </div>
+      )}
+
+      {/* Williamson-Hall Joint Size & Microstrain Card (XRD ≥ 3 peaks) */}
+      {wh && (
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="rounded bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-semibold text-[#047857]">
+                Williamson–Hall 联合分析
+              </span>
+              <span className="ml-2 font-semibold text-[#0F172A]">
+                多峰解耦晶粒尺寸 D_WH 与晶格微应变 ε（β·cosθ = Kλ/D + 4ε·sinθ）
+              </span>
+            </div>
+            <span className="font-mono-num text-[11px] text-[#475569]">
+              使用 {wh.n_peaks_used} 个峰 · R² = {wh.r_squared.toFixed(4)}
+            </span>
+          </div>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5">
+              <div className="text-[10px] text-[#64748B]">W-H 晶粒尺寸 D_WH</div>
+              <div className="font-mono-num font-semibold text-[#0F172A]">
+                {wh.crystallite_size_nm != null
+                  ? `${wh.crystallite_size_nm} ± ${wh.crystallite_size_se_nm ?? 0} nm`
+                  : "截距 ≤ 0（微应变主导）"}
+              </div>
+            </div>
+            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5">
+              <div className="text-[10px] text-[#64748B]">晶格微应变 ε</div>
+              <div className="font-mono-num font-semibold text-[#1D4ED8]">
+                {wh.microstrain_pct} ± {wh.microstrain_se_pct} %
+              </div>
+            </div>
+            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5">
+              <div className="text-[10px] text-[#64748B]">物理提示</div>
+              <div className="text-[11px] text-[#475569]">
+                {wh.negative_intercept_warning
+                  ? "截距偏负，建议先用 Si/LaB₆ 标样校准 β_inst"
+                  : "已基于清洁衍射峰自动联合拟合"}
+              </div>
+            </div>
           </div>
         </div>
       )}

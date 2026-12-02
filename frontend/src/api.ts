@@ -99,7 +99,7 @@ export async function downloadFigure(
 
 export async function downloadData(
   result: ModuleProcessResponse,
-  fmt: "csv" | "xlsx" | "json"
+  fmt: "csv" | "xlsx" | "json" | "origin"
 ): Promise<void> {
   const res = await fetch("/api/export/data", {
     method: "POST",
@@ -110,7 +110,9 @@ export async function downloadData(
     throw new Error("数据导出失败");
   }
   const blob = await res.blob();
-  triggerBlobDownload(blob, `chemmat_${result.module}_processed.${fmt}`);
+  const ext = fmt === "origin" ? "tsv" : fmt;
+  const suffix = fmt === "origin" ? "origin" : "processed";
+  triggerBlobDownload(blob, `chemmat_${result.module}_${suffix}.${ext}`);
 }
 
 function triggerBlobDownload(blob: Blob, filename: string): void {
@@ -414,4 +416,93 @@ export async function downloadComposedFigure(
   if (!res.ok) throw new Error("拼图导出失败");
   const blob = await res.blob();
   triggerBlobDownload(blob, `chemmat_figure_${layout}_${journalStyle}.${fmt}`);
+}
+
+// --- Stage 4: XRD Si/LaB6 Calibration, User CIF Bragg Overlay & Open Plugins ---
+
+export async function calibrateXrdInstrumentApi(file: File): Promise<{
+  filename: string;
+  n_peaks: number;
+  recommended_beta_inst_deg: number;
+  beta_inst_std_deg: number;
+  caglioti: { U: number; V: number; W: number } | null;
+}> {
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch("/api/xrd/calibrate-instrument", { method: "POST", body: fd });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "标样仪器展宽提取失败");
+  }
+  return res.json();
+}
+
+export async function parseUserCifPeaksApi(
+  file: File,
+  wavelengthAngstrom = 1.5406
+): Promise<{
+  filename: string;
+  formula: string;
+  space_group: string;
+  n_peaks: number;
+  peaks: { two_theta_deg: number; d_angstrom: number; hkl: string; rel_intensity_pct: number }[];
+}> {
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("wavelength_angstrom", String(wavelengthAngstrom));
+  const res = await fetch("/api/xrd/cif-peaks", { method: "POST", body: fd });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "CIF 解析失败");
+  }
+  return res.json();
+}
+
+export interface PluginDescriptor {
+  id: string;
+  name: string;
+  version: string;
+  author: string;
+  description: string;
+  parameters: { name: string; label: string; type: string; default: unknown; step?: number }[];
+  has_synthetic: boolean;
+  source_file: string;
+}
+
+export async function listLocalPlugins(): Promise<PluginDescriptor[]> {
+  const res = await fetch("/api/plugins");
+  if (!res.ok) throw new Error("获取本地插件列表失败");
+  return res.json();
+}
+
+export async function fetchPluginSyntheticData(pluginId: string): Promise<{
+  files: File[];
+  defaultParams: Record<string, unknown>;
+}> {
+  const res = await fetch(`/api/plugins/${pluginId}/synthetic`);
+  if (!res.ok) throw new Error("插件合成数据加载失败");
+  const payload = await res.json();
+  const files = (payload.files || []).map((item: { filename: string; content_base64: string; mime_type: string }) => {
+    const binStr = atob(item.content_base64);
+    const bytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+    return new File([bytes], item.filename, { type: item.mime_type || "text/csv" });
+  });
+  return { files, defaultParams: payload.default_params || {} };
+}
+
+export async function runLocalPlugin(
+  pluginId: string,
+  files: File[],
+  params: Record<string, unknown>
+): Promise<ModuleProcessResponse> {
+  const fd = new FormData();
+  for (const f of files) fd.append("files", f);
+  fd.append("params_json", JSON.stringify(params));
+  const res = await fetch(`/api/plugins/${pluginId}/process`, { method: "POST", body: fd });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "插件运行失败");
+  }
+  return res.json();
 }
