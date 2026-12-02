@@ -20,3 +20,11 @@ worktrees/
 *.log
 .DS_Store
 Thumbs.db
+
+# Local agent rules & skills (keep local, do not publish to repo)
+.agent/
+
+# Local unpublished real experimental data (never upload to git/cloud)
+backend/tests/real_data/*
+!backend/tests/real_data/README.md
+!backend/tests/real_data/manifest.example.json

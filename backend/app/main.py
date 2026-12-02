@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,15 +9,33 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router as api_router
 
+DEFAULT_LOCAL_ORIGINS = [
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+]
+
+
+def _get_allowed_origins() -> list[str]:
+    extra = os.getenv("CHEMMAT_CORS_ORIGINS", "")
+    origins = list(DEFAULT_LOCAL_ORIGINS)
+    for item in extra.split(","):
+        o = item.strip()
+        if o and o != "*" and o not in origins:
+            origins.append(o)
+    return origins
+
+
 app = FastAPI(
     title="ChemMat Studio",
     description="One-stop Chemistry & Materials Science Experimental Data Processing Workbench",
-    version="0.1.0",
+    version="0.2.0",
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_get_allowed_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
