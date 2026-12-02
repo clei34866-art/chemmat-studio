@@ -62,6 +62,49 @@ export interface ProvenanceStep {
   empirical_defaults: string[];
 }
 
+export interface QualityWarning {
+  code: string;
+  severity: "info" | "warning" | "error";
+  title: string;
+  message: string;
+  region?: string | null;
+  suggestion?: string | null;
+}
+
+export interface MissedPeakCandidate {
+  x: number;
+  residual_height: number;
+  z_score: number;
+  suggested_fwhm?: number | null;
+  unit: string;
+}
+
+export interface UrbachResult {
+  eu_mev: number;
+  eu_se_mev: number;
+  fit_window_ev: [number, number];
+  r_squared: number;
+  rmse: number;
+  residual?: ResidualData | null;
+}
+
+export interface TaucComparisonPanel {
+  transition_type: "direct" | "indirect";
+  label: string;
+  gamma: number;
+  eg_ev: number;
+  eg_se_ev: number;
+  r_squared: number;
+  rmse: number;
+  fit_window_ev: [number, number];
+  edge_ev: number;
+  x_label: string;
+  y_label: string;
+  series: SeriesData[];
+  residual: ResidualData;
+  warnings: QualityWarning[];
+}
+
 export interface ModuleProcessResponse {
   module: ModuleName;
   sub_type?: string | null;
@@ -81,6 +124,10 @@ export interface ModuleProcessResponse {
   provenance: ProvenanceStep[];
   ground_truth_comparison?: Record<string, unknown> | null;
   warnings: string[];
+  quality_warnings?: QualityWarning[];
+  missed_peaks?: MissedPeakCandidate[];
+  comparison_panels?: TaucComparisonPanel[];
+  urbach_energy?: UrbachResult | null;
 }
 
 export interface DetectResponse {

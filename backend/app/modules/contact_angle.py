@@ -484,6 +484,35 @@ def process_contact_angle(
     resid = fit_res["residuals"]
     idx_x = list(range(len(resid)))
 
+    from app.core.diagnostics import detect_residual_systematics
+    from app.schemas.models import QualityWarning
+
+    q_warnings: list[QualityWarning] = []
+    asym = abs(theta_l - theta_r)
+    if asym > 5.0:
+        q_warnings.append(
+            QualityWarning(
+                code="ca_left_right_asymmetry",
+                severity="warning",
+                title="左右接触角差异偏大",
+                message=f"|θ_L - θ_R| = {asym:.2f}°（左 {theta_l:.2f}°，右 {theta_r:.2f}°），可能是基底倾斜、光照不均或非对称润湿。",
+                suggestion="建议微调「基线倾角微调 (°)」或核查二值化阈值。",
+            )
+        )
+    if len(all_pts) < 30:
+        q_warnings.append(
+            QualityWarning(
+                code="ca_sparse_contour",
+                severity="warning",
+                title="液滴轮廓点数偏少",
+                message=f"仅提取到 {len(all_pts)} 个有效轮廓点，拟合角度误差可能偏大。",
+                suggestion="建议调整二值化阈值或高斯滤波核大小以获得清晰边缘。",
+            )
+        )
+    sys_warn = detect_residual_systematics(np.asarray(idx_x, dtype=float), resid, context="液滴轮廓拟合")
+    if sys_warn is not None and float(fit_res["rmse"]) > 0.35:
+        q_warnings.append(sys_warn)
+
     fit_report = FitReport(
         model_name=model_label,
         equation="θ = arccos(t_droplet · t_substrate)",
@@ -563,6 +592,8 @@ def process_contact_angle(
             )
         ],
         ground_truth_comparison=gt_comp,
+        warnings=[f"{w.title}: {w.message}" for w in q_warnings],
+        quality_warnings=q_warnings,
     )
 
 

@@ -131,6 +131,7 @@ async def process_module(
                 "smooth_enabled", "smooth_window", "smooth_polyorder", "baseline_method",
                 "baseline_lam", "baseline_p", "poly_degree", "snip_window", "display_mode",
                 "stack_offset_pct", "prominence_pct", "min_distance_deg", "max_peaks",
+                "max_annotations", "extra_peak_positions", "excluded_peak_positions",
                 "wavelength_angstrom", "k_factor", "instrumental_fwhm_deg", "instrumental_method",
                 "skip_rows",
             }
@@ -140,8 +141,9 @@ async def process_module(
             allowed = {
                 "auto_charge_correct", "ref_be_ev", "manual_shift_ev", "charge_search_min",
                 "charge_search_max", "bg_method", "bg_emin", "bg_emax", "shirley_tol",
-                "shirley_max_iter", "n_peaks", "peak_specs", "fwhm_min", "fwhm_max",
-                "eta_fixed", "rsf_entries", "skip_rows",
+                "shirley_max_iter", "n_peaks", "peak_specs", "extra_peak_positions",
+                "max_annotations", "fwhm_min", "fwhm_max", "eta_fixed", "rsf_entries",
+                "skip_rows",
             }
             return process_xps(file_pairs, **{k: v for k, v in params.items() if k in allowed}, ground_truth=gt)
 
@@ -170,9 +172,9 @@ async def process_module(
             allowed = {
                 "sub_type", "smooth_enabled", "smooth_window", "smooth_polyorder",
                 "baseline_method", "baseline_lam", "baseline_p", "poly_degree",
-                "prominence_pct", "min_distance", "ftir_mode", "enable_tauc",
-                "tauc_gamma", "path_length_cm", "kubelka_munk", "tauc_emin",
-                "tauc_emax", "skip_rows",
+                "prominence_pct", "min_distance", "max_annotations", "extra_peak_positions",
+                "ftir_mode", "enable_tauc", "tauc_gamma", "compare_transitions",
+                "path_length_cm", "kubelka_munk", "tauc_emin", "tauc_emax", "skip_rows",
             }
             return process_spectroscopy(file_pairs, **{k: v for k, v in params.items() if k in allowed}, ground_truth=gt)
 

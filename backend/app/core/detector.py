@@ -53,11 +53,15 @@ def detect_file_type(filename: str, content: bytes) -> DetectResponse:
             suggested_params={"sub_type": "eis"},
         )
 
-    # 2. XPS
+    # 2. XPS (avoid misclassifying descending-wavelength UV-Vis or descending-wavenumber FTIR/Raman scans)
+    is_optical_hint = (
+        any(k in col_joined for k in ("wavenumber", "raman", "wavelength", "absorbance", "reflectance", "transmittance", "nm", "uv-vis", "uvvis", "drs"))
+        or any(k in name_low for k in ("uvvis", "uv-vis", "uv_vis", "tauc", "raman", "ftir", "drs"))
+    )
     if (
         any(k in col_joined for k in ("binding energy", "be (", "be/", "kinetic energy", "cps", "counts/s"))
-        or any(k in name_low for k in ("xps", "c1s", "o1s", "n1s", "s2p", "fe2p", "ti2p", "survey"))
-        or (len(x) > 10 and x[0] > x[-1] and 50.0 <= x_max <= 1500.0 and "wavenumber" not in col_joined and "raman" not in col_joined)
+        or any(k in name_low for k in ("xps", "c1s", "o1s", "n1s", "s2p", "fe2p", "ti2p", "pd3d", "survey"))
+        or (len(x) > 10 and x[0] > x[-1] and 50.0 <= x_max <= 1500.0 and not is_optical_hint)
     ):
         return DetectResponse(
             module="xps",

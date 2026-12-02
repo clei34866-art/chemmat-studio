@@ -1,0 +1,115 @@
+{
+  "license": "CC-BY 4.0 (Nature Communications Open Access Source Data)",
+  "datasets": [
+    {
+      "file": "01_natcomm2024_tio2_101_uvvis.csv",
+      "rows": 601,
+      "module": "spectroscopy",
+      "sub_type": "uvvis",
+      "journal": "Nature Communications",
+      "doi": "10.1038/s41467-024-48866-1",
+      "paper_title": "Unusual facet and co-catalyst effects in TiO2-based photocatalytic coupling",
+      "figure": "Fig. 3a (Pd/TiO2-{101} UV-Vis DRS)",
+      "source_xlsx_url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-48866-1/MediaObjects/41467_2024_48866_MOESM4_ESM.xlsx"
+    },
+    {
+      "file": "02_natcomm2024_pd_tio2_xps_pd3d.csv",
+      "rows": 170,
+      "module": "xps",
+      "sub_type": "narrow_scan",
+      "journal": "Nature Communications",
+      "doi": "10.1038/s41467-024-48866-1",
+      "paper_title": "Unusual facet and co-catalyst effects in TiO2-based photocatalytic coupling",
+      "figure": "Fig. 1f (Pd 3d XPS)",
+      "source_xlsx_url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-48866-1/MediaObjects/41467_2024_48866_MOESM4_ESM.xlsx"
+    },
+    {
+      "file": "03_natcomm2025_perovskite_xrd.csv",
+      "rows": 2467,
+      "module": "xrd",
+      "sub_type": "overlay",
+      "journal": "Nature Communications",
+      "doi": "10.1038/s41467-025-59896-8",
+      "paper_title": "Inductive effects in molecular contacts enable wide-bandgap perovskite",
+      "figure": "Fig. 2a (PyAA-Br XRD)",
+      "source_xlsx_url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-59896-8/MediaObjects/41467_2025_59896_MOESM9_ESM.xlsx"
+    },
+    {
+      "file": "04_natcomm2025_perovskite_raman.csv",
+      "rows": 601,
+      "module": "spectroscopy",
+      "sub_type": "raman",
+      "journal": "Nature Communications",
+      "doi": "10.1038/s41467-025-59896-8",
+      "paper_title": "Inductive effects in molecular contacts enable wide-bandgap perovskite",
+      "figure": "Fig. 2c (PyAA Raman)",
+      "source_xlsx_url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-59896-8/MediaObjects/41467_2025_59896_MOESM9_ESM.xlsx"
+    },
+    {
+      "file": "05_natcomm2024_her_tafel_xy.csv",
+      "rows": 20,
+      "module": "xy",
+      "sub_type": "general_xy",
+      "journal": "Nature Communications",
+      "doi": "10.1038/s41467-024-52499-9",
+      "paper_title": "Exploring dynamic solvation kinetics at electrocatalyst surfaces",
+      "figure": "Fig. 1B (HER 25 C Tafel)",
+      "source_xlsx_url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-52499-9/MediaObjects/41467_2024_52499_MOESM9_ESM.xlsx"
+    },
+    {
+      "file": "06_natcomm2024_her_eis.csv",
+      "rows": 59,
+      "module": "electrochem",
+      "sub_type": "eis",
+      "journal": "Nature Communications",
+      "doi": "10.1038/s41467-024-52499-9",
+      "paper_title": "Exploring dynamic solvation kinetics at electrocatalyst surfaces",
+      "figure": "SI Fig 3-6 (HER EIS 20 mV)",
+      "source_xlsx_url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-52499-9/MediaObjects/41467_2024_52499_MOESM9_ESM.xlsx"
+    },
+    {
+      "file": "07_natcomm2024_pedot_ftir.csv",
+      "rows": 3451,
+      "module": "spectroscopy",
+      "sub_type": "ftir",
+      "journal": "Nature Communications",
+      "doi": "10.1038/s41467-024-54862-2",
+      "paper_title": "An anticoagulant supercapacitor for implantable applications",
+      "figure": "Fig. 2a (PEDOT FTIR)",
+      "source_xlsx_url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-54862-2/MediaObjects/41467_2024_54862_MOESM7_ESM.xlsx"
+    },
+    {
+      "file": "08_natcomm2024_pedot_xps_c1s.csv",
+      "rows": 139,
+      "module": "xps",
+      "sub_type": "narrow_scan",
+      "journal": "Nature Communications",
+      "doi": "10.1038/s41467-024-54862-2",
+      "paper_title": "An anticoagulant supercapacitor for implantable applications",
+      "figure": "Fig. 2f (PEDOT C 1s XPS)",
+      "source_xlsx_url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-54862-2/MediaObjects/41467_2024_54862_MOESM7_ESM.xlsx"
+    },
+    {
+      "file": "09_natcomm2024_pedot_cv.csv",
+      "rows": 1599,
+      "module": "electrochem",
+      "sub_type": "cv",
+      "journal": "Nature Communications",
+      "doi": "10.1038/s41467-024-54862-2",
+      "paper_title": "An anticoagulant supercapacitor for implantable applications",
+      "figure": "Fig. 3b (PEDOT CV)",
+      "source_xlsx_url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-54862-2/MediaObjects/41467_2024_54862_MOESM7_ESM.xlsx"
+    },
+    {
+      "file": "10_natcomm2024_pedot_gcd.csv",
+      "rows": 250,
+      "module": "electrochem",
+      "sub_type": "gcd",
+      "journal": "Nature Communications",
+      "doi": "10.1038/s41467-024-54862-2",
+      "paper_title": "An anticoagulant supercapacitor for implantable applications",
+      "figure": "Fig. 3c (PEDOT GCD)",
+      "source_xlsx_url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-54862-2/MediaObjects/41467_2024_54862_MOESM7_ESM.xlsx"
+    }
+  ]
+}

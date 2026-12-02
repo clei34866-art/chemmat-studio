@@ -215,6 +215,7 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
                     <option value="asls">AsLS 非对称最小二乘</option>
                     <option value="snip">SNIP 削峰</option>
                     <option value="poly">多项式迭代</option>
+                    <option value="rubberband">Rubberband 凸包</option>
                     <option value="none">不扣背底</option>
                   </select>
                 </div>
@@ -224,18 +225,69 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
                   <FieldLabel label="AsLS 平滑因子 λ" />
                   <input
                     type="number"
-                    value={num("baseline_lam", 100000)}
+                    value={num("baseline_lam", 1000000)}
                     onChange={(e) => set("baseline_lam", Number(e.target.value))}
                     className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
                   />
                 </div>
                 <div>
+                  <FieldLabel label="AsLS 非对称权重 p" />
+                  <input
+                    type="number"
+                    step="0.001"
+                    min="0.0001"
+                    max="0.5"
+                    value={num("baseline_p", 0.002)}
+                    onChange={(e) => set("baseline_p", Number(e.target.value))}
+                    className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
                   <FieldLabel label="寻峰显著性阈值 (%)" />
                   <input
                     type="number"
-                    step="1"
-                    value={num("prominence_pct", 8)}
+                    step="0.5"
+                    value={num("prominence_pct", 3)}
                     onChange={(e) => set("prominence_pct", Number(e.target.value))}
+                    className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="最小峰距 (°)" />
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.1"
+                    value={num("min_distance_deg", 0.5)}
+                    onChange={(e) => set("min_distance_deg", Number(e.target.value))}
+                    className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <FieldLabel label="最大寻峰数" />
+                  <input
+                    type="number"
+                    step="2"
+                    min="1"
+                    max="60"
+                    value={num("max_peaks", 30)}
+                    onChange={(e) => set("max_peaks", Number(e.target.value))}
+                    className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="图面最多标注峰数" />
+                  <input
+                    type="number"
+                    step="1"
+                    min="1"
+                    max="24"
+                    value={num("max_annotations", 12)}
+                    onChange={(e) => set("max_annotations", Number(e.target.value))}
                     className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
                   />
                 </div>
@@ -275,7 +327,7 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
                   <input
                     type="number"
                     step="0.01"
-                    value={num("instrumental_fwhm_deg", 0.08)}
+                    value={num("instrumental_fwhm_deg", 0.0)}
                     onChange={(e) => set("instrumental_fwhm_deg", Number(e.target.value))}
                     className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
                   />
@@ -652,6 +704,24 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
                   />
                   Tauc Plot 光学带隙外推 (Eg ± SE)
                 </label>
+                <div className="space-y-1.5 rounded border border-[#FDE68A] bg-white px-2 py-1.5">
+                  <label className="flex items-center gap-2 text-[11px] font-medium text-[#0F172A]">
+                    <input
+                      type="checkbox"
+                      checked={bool("kubelka_munk", false)}
+                      onChange={(e) => set("kubelka_munk", e.target.checked)}
+                    />
+                    漫反射 Kubelka-Munk F(R)（粉末样品推荐）
+                  </label>
+                  <label className="flex items-center gap-2 text-[11px] font-medium text-[#0F172A]">
+                    <input
+                      type="checkbox"
+                      checked={bool("compare_transitions", true)}
+                      onChange={(e) => set("compare_transitions", e.target.checked)}
+                    />
+                    直接/间接跃迁并排对比 + Urbach 尾能
+                  </label>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <FieldLabel label="跃迁指数 γ" empirical />

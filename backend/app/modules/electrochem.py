@@ -4,6 +4,7 @@ from typing import Any
 import numpy as np
 from scipy.signal import find_peaks
 
+from app.core.diagnostics import detect_residual_systematics
 from app.core.fitting import cnls_fit_with_errors, linear_fit_with_errors, nlls_fit_with_errors, pseudo_voigt
 from app.core.parser import parse_tabular_bytes
 from app.schemas.models import (
@@ -12,6 +13,7 @@ from app.schemas.models import (
     ModuleProcessResponse,
     PlotAnnotation,
     ProvenanceStep,
+    QualityWarning,
     ResidualData,
     SeriesData,
 )
@@ -155,6 +157,33 @@ def _process_eis(
             "per_element_rel_error_pct": {k: round(v * 100.0, 3) for k, v in rel_errs.items()},
         }
 
+    q_warnings: list[QualityWarning] = []
+    ind_count = int(np.sum(z_neg_im < -0.02))
+    if ind_count >= 2 or np.any(z_neg_im < -0.02 * max(float(np.max(np.abs(z_neg_im))), 1.0)):
+        q_warnings.append(
+            QualityWarning(
+                code="eis_inductive_points",
+                severity="warning",
+                title="高频/低频区存在感抗点 (-Z'' < 0)",
+                message=f"检测到 {max(ind_count, 1)} 个显著负值 -Z'' 感抗点（最低 {float(np.min(z_neg_im)):.3f} Ω），可能存在导线电感或吸附松弛过程，纯容抗等效电路难以完全拟合。",
+                suggestion="可检查高频感抗截断或切换双时间常数模型。",
+            )
+        )
+    large_se = [r["Element"] for r in table_rows if r["Rel Error (%)"] > 15.0]
+    if large_se:
+        q_warnings.append(
+            QualityWarning(
+                code="eis_high_param_uncertainty",
+                severity="warning",
+                title="部分等效电路元件误差偏大 (>15%)",
+                message=f"元件 {', '.join(large_se)} 的相对标准误差超过 15%，可能存在参数耦合或电路过拟合。",
+                suggestion="可尝试更换更简洁的等效电路模型（如 R(QR) / R(Q(RW))）或调整初值。",
+            )
+        )
+    sys_re = detect_residual_systematics(log_f, res_re, context="EIS 实部残差")
+    if sys_re is not None and r2 < 0.995:
+        q_warnings.append(sys_re)
+
     return ModuleProcessResponse(
         module="electrochem",
         sub_type="eis",
@@ -193,6 +222,8 @@ def _process_eis(
             )
         ],
         ground_truth_comparison=gt_comp,
+        warnings=[f"{w.title}: {w.message}" for w in q_warnings],
+        quality_warnings=q_warnings,
     )
 
 
@@ -364,6 +395,21 @@ def _process_gcd(
             "Cs_rel_error_pct": round(rel_err * 100.0, 4),
         }
 
+    q_warnings_gcd: list[QualityWarning] = []
+    if ce > 105.0 or ce < 50.0:
+        q_warnings_gcd.append(
+            QualityWarning(
+                code="gcd_abnormal_ce",
+                severity="warning",
+                title="GCD 库伦效率异常",
+                message=f"实测库伦效率 CE = {ce:.1f}%（正常范围一般 70%–102%），可能存在漏电流、副反应或曲线截取不完整。",
+                suggestion="请检查充放电拐点识别及电压窗口设定。",
+            )
+        )
+    sys_gcd = detect_residual_systematics(t_dis, lin["residual"], context="GCD 放电线性拟合")
+    if sys_gcd is not None and lin["r_squared"] < 0.96:
+        q_warnings_gcd.append(sys_gcd)
+
     return ModuleProcessResponse(
         module="electrochem",
         sub_type="gcd",
@@ -410,6 +456,8 @@ def _process_gcd(
             )
         ],
         ground_truth_comparison=gt_comp,
+        warnings=[f"{w.title}: {w.message}" for w in q_warnings_gcd],
+        quality_warnings=q_warnings_gcd,
     )
 
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import type * as Plotly from "plotly.js";
 import PlotlyRuntime from "plotly.js-dist-min";
-import type { JournalStyle, ModuleProcessResponse, ResidualData } from "../types";
+import type { JournalStyle, ModuleProcessResponse, ResidualData, TaucComparisonPanel } from "../types";
 
 const JOURNAL_THEME: Record<
   JournalStyle,
@@ -332,4 +332,87 @@ export const ResidualPlotChart: React.FC<ResidualPlotChartProps> = ({
   }, []);
 
   return <div ref={divRef} className="h-[175px] w-full" />;
+};
+
+interface MiniTaucChartProps {
+  panel: TaucComparisonPanel;
+  journalStyle: JournalStyle;
+}
+
+export const MiniTaucChart: React.FC<MiniTaucChartProps> = ({ panel, journalStyle }) => {
+  const divRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = divRef.current;
+    if (!el) return;
+    const theme = JOURNAL_THEME[journalStyle] || JOURNAL_THEME.nature;
+
+    const traces: Plotly.Data[] = panel.series.map((s) =>
+      s.kind === "fit"
+        ? {
+            type: "scatter",
+            mode: "lines",
+            name: s.name,
+            x: s.x,
+            y: s.y,
+            line: { color: theme.fitColor, width: 2, dash: "dash" },
+          }
+        : {
+            type: "scatter",
+            mode: "lines",
+            name: s.name,
+            x: s.x,
+            y: s.y,
+            line: { color: theme.colors[0], width: 1.8 },
+          }
+    );
+
+    const layout: Partial<Plotly.Layout> = {
+      paper_bgcolor: "#FFFFFF",
+      plot_bgcolor: "#FFFFFF",
+      font: { family: theme.font, size: 10.5, color: "#0F172A" },
+      margin: { t: 18, r: 16, b: 40, l: 56 },
+      showlegend: false,
+      shapes: [
+        {
+          type: "rect",
+          xref: "x",
+          yref: "paper",
+          x0: panel.fit_window_ev[0],
+          x1: panel.fit_window_ev[1],
+          y0: 0,
+          y1: 1,
+          fillcolor: "rgba(29, 78, 216, 0.08)",
+          line: { width: 0 },
+        },
+      ],
+      xaxis: {
+        title: { text: panel.x_label, font: { size: 10 } },
+        showline: true,
+        linecolor: "#0F172A",
+        linewidth: 1,
+        ticks: theme.ticks,
+        gridcolor: "#F1F5F9",
+      },
+      yaxis: {
+        title: { text: panel.y_label, font: { size: 10 } },
+        showline: true,
+        linecolor: "#0F172A",
+        linewidth: 1,
+        ticks: theme.ticks,
+        gridcolor: "#F1F5F9",
+      },
+    };
+
+    PlotlyRuntime.react(el, traces, layout, { responsive: true, displaylogo: false });
+  }, [panel, journalStyle]);
+
+  useEffect(() => {
+    const el = divRef.current;
+    return () => {
+      if (el) PlotlyRuntime.purge(el);
+    };
+  }, []);
+
+  return <div ref={divRef} className="h-[210px] w-full" />;
 };

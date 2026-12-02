@@ -6,7 +6,13 @@ from scipy.optimize import least_squares
 from scipy.signal import find_peaks, savgol_filter
 
 from app.core.baseline import compute_baseline
-from app.core.fitting import nlls_fit_with_errors, pseudo_voigt
+from app.core.diagnostics import (
+    detect_missed_peaks,
+    detect_negative_net_intensity,
+    detect_residual_systematics,
+    layout_non_overlapping_annotations,
+)
+from app.core.fitting import make_multi_pv_model_and_jac, nlls_fit_with_errors, pseudo_voigt
 from app.core.parser import parse_tabular_bytes
 from app.schemas.models import (
     FitParameter,
@@ -14,6 +20,7 @@ from app.schemas.models import (
     ModuleProcessResponse,
     PlotAnnotation,
     ProvenanceStep,
+    QualityWarning,
     ResidualData,
     SeriesData,
 )
@@ -96,6 +103,8 @@ def process_xps(
     shirley_max_iter: int = 50,
     n_peaks: int = 3,
     peak_specs: list[dict[str, Any]] | None = None,
+    extra_peak_positions: list[float] | None = None,
+    max_annotations: int = 12,
     fwhm_min: float = 0.4,
     fwhm_max: float = 3.5,
     eta_fixed: float | None = None,
@@ -116,16 +125,19 @@ def process_xps(
     be_raw = be_raw[order]
     y_raw = y_raw[order]
 
+    charge_auto_skipped = False
     if auto_charge_correct:
         win = (be_raw >= float(charge_search_min)) & (be_raw <= float(charge_search_max))
         if np.any(win):
             sub_x = be_raw[win]
             sub_y = y_raw[win]
+            apparent_peak = float(sub_x[int(np.argmax(sub_y))])
+            charge_shift = float(ref_be_ev) - apparent_peak
         else:
-            sub_x = be_raw
-            sub_y = y_raw
-        apparent_peak = float(sub_x[int(np.argmax(sub_y))])
-        charge_shift = float(ref_be_ev) - apparent_peak
+            # Non-C 1s narrow scan (e.g. Pd 3d, O 1s, Ti 2p) does not span [charge_search_min, charge_search_max];
+            # never apply a bogus large shift — keep manual_shift_ev and notify user via QC bar.
+            charge_shift = float(manual_shift_ev)
+            charge_auto_skipped = True
     else:
         charge_shift = float(manual_shift_ev)
 
@@ -167,6 +179,15 @@ def process_xps(
         auto_s = _auto_seed_peaks(be_roi, y_net, n_pk)
         seeds = [(a0, c0, w0, 0.25 if eta_fixed is None else float(eta_fixed)) for a0, c0, w0 in auto_s]
 
+    # Merge user-added peaks from Missed-Peak Radar
+    extra_list = [float(v) for v in (extra_peak_positions or [])]
+    for ex_be in extra_list:
+        if all(abs(ex_be - s[1]) > 0.35 for s in seeds):
+            ni = int(np.argmin(np.abs(be_roi - ex_be)))
+            h_ex = max(float(y_net[ni]), 10.0)
+            seeds.append((h_ex * 1.2 * 1.15, ex_be, 1.2, 0.25 if eta_fixed is None else float(eta_fixed)))
+    n_pk = len(seeds)
+
     p0: list[float] = []
     lb: list[float] = []
     ub: list[float] = []
@@ -188,19 +209,10 @@ def process_xps(
 
     stride = 3 if eta_fixed is not None else 4
 
-    def multi_xps_pv(xv: np.ndarray, *params: float) -> np.ndarray:
-        acc = np.zeros_like(xv, dtype=float)
-        for j in range(n_pk):
-            if stride == 3:
-                a, c, w = params[3 * j : 3 * j + 3]
-                eta = float(eta_fixed)
-            else:
-                a, c, w, eta = params[4 * j : 4 * j + 4]
-            acc += pseudo_voigt(xv, a, c, w, eta)
-        return acc
+    multi_xps_pv, multi_xps_jac = make_multi_pv_model_and_jac(n_pk, eta_fixed=eta_fixed)
 
     popt, perr, r2, rmse, chi2, resid = nlls_fit_with_errors(
-        multi_xps_pv, be_roi, y_net, p0=p0, bounds=(lb, ub), max_nfev=6000
+        multi_xps_pv, be_roi, y_net, p0=p0, bounds=(lb, ub), max_nfev=3000, jac_fn=multi_xps_jac
     )
     y_fit_net = multi_xps_pv(be_roi, *popt)
     y_fit_total = bg + y_fit_net
@@ -379,6 +391,57 @@ def process_xps(
             "max_atomic_pct_error": round(float(quant_err), 3),
         }
 
+    q_warnings: list[QualityWarning] = []
+    if charge_auto_skipped:
+        q_warnings.append(
+            QualityWarning(
+                code="xps_charge_window_out_of_range",
+                severity="info",
+                title="谱段不在自动荷电校正窗口内（已保持原结合能）",
+                message=f"当前谱段 [{float(be_raw[0]):.1f}, {float(be_raw[-1]):.1f}] eV 未覆盖设定的荷电校正搜索窗 [{charge_search_min:.1f}, {charge_search_max:.1f}] eV，已跳过自动偏移（ΔE = {charge_shift:+.2f} eV）。",
+                suggestion="如该轨道（如 Pd 3d / O 1s / Ti 2p）需应用 C 1s 标定荷电偏移，请在左侧填写 manual_shift_ev。",
+            )
+        )
+    if abs(charge_shift) > 5.0:
+        q_warnings.append(
+            QualityWarning(
+                code="xps_large_charge_shift",
+                severity="warning",
+                title="荷电校正偏移量较大",
+                message=f"自动荷电校正偏移 ΔE = {charge_shift:+.2f} eV（超过 ±5 eV），请核实主峰归属或参考结合能设定。",
+                suggestion="如为非 C 1s 轨道或绝缘强荷电样品，请手动关闭自动校正并输入标定 ΔE。",
+            )
+        )
+    neg_warn = detect_negative_net_intensity(be_roi, y_net, unit=" eV")
+    if neg_warn is not None:
+        q_warnings.append(neg_warn)
+
+    fitted_centers = [c["center"] for c in comps]
+    missed = detect_missed_peaks(be_roi, resid, fitted_centers, min_sep=0.55, z_thresh=3.0, max_candidates=8, unit=" eV")
+    if missed:
+        top_pos = ", ".join(f"{m.x:.2f} eV ({m.z_score:.1f}σ)" for m in missed[:4])
+        q_warnings.append(
+            QualityWarning(
+                code="missed_peaks_detected",
+                severity="warning",
+                title=f"漏峰雷达：XPS 残差发现 {len(missed)} 个 >3σ 尖峰",
+                message=f"残差中可能存在漏分肩峰：{top_pos}。",
+                suggestion="可在下方「漏峰雷达」一键加入分峰，或增加「拟合分峰个数」。",
+            )
+        )
+    sys_warn = detect_residual_systematics(be_roi, resid, context="XPS 分峰")
+    if sys_warn is not None and not missed:
+        q_warnings.append(sys_warn)
+
+    annotations, ann_warn = layout_non_overlapping_annotations(
+        annotations,
+        (float(np.min(be_disp)), float(np.max(be_disp))),
+        (float(np.min(y_fit_disp)), float(np.max(y_fit_disp))),
+        max_labels=max(1, int(max_annotations)),
+    )
+    if ann_warn is not None:
+        q_warnings.append(ann_warn)
+
     return ModuleProcessResponse(
         module="xps",
         sub_type="narrow_scan",
@@ -402,6 +465,7 @@ def process_xps(
                     "shirley_tol": shirley_tol,
                     "shirley_max_iter": shirley_max_iter,
                     "n_peaks": n_pk,
+                    "extra_peak_positions": extra_list,
                     "fwhm_min": fwhm_min,
                     "fwhm_max": fwhm_max,
                     "eta_fixed": eta_fixed,
@@ -411,4 +475,7 @@ def process_xps(
             )
         ],
         ground_truth_comparison=gt_comp,
+        warnings=[f"{w.title}: {w.message}" for w in q_warnings],
+        quality_warnings=q_warnings,
+        missed_peaks=missed,
     )

@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 import numpy as np
 
+from app.core.diagnostics import detect_residual_systematics
 from app.core.fitting import linear_fit_with_errors
 from app.core.parser import parse_tabular_bytes
 from app.schemas.models import (
@@ -11,6 +12,7 @@ from app.schemas.models import (
     ModuleProcessResponse,
     PlotAnnotation,
     ProvenanceStep,
+    QualityWarning,
     ResidualData,
     SeriesData,
 )
@@ -87,6 +89,7 @@ def process_xy(
 
     fit_report: FitReport | None = None
     annotations: list[PlotAnnotation] = []
+    q_warnings: list[QualityWarning] = []
     table_columns = ["Item", "Value", "Std Error (±1σ)", "Unit"]
     table_rows: list[dict[str, Any]] = []
     gt_comp: dict[str, Any] | None = None
@@ -104,7 +107,21 @@ def process_xy(
         xf = xf[order]
         yf = yf[order]
 
+        if len(xf) < 6:
+            q_warnings.append(
+                QualityWarning(
+                    code="xy_few_fit_points",
+                    severity="warning",
+                    title="线性拟合点数偏少",
+                    message=f"当前拟合区间仅包含 {len(xf)} 个数据点，斜率与截距误差估计可能不稳定。",
+                    suggestion="建议扩大拟合范围 Xmin–Xmax 或检查是否误筛选。",
+                )
+            )
+
         res = linear_fit_with_errors(xf, yf)
+        sys_warn = detect_residual_systematics(xf, res["residual"], context="XY 线性拟合")
+        if sys_warn is not None:
+            q_warnings.append(sys_warn)
         series_out.append(
             SeriesData(
                 name=f"Linear Fit ({fit_target_name})",
@@ -202,4 +219,6 @@ def process_xy(
             )
         ],
         ground_truth_comparison=gt_comp,
+        warnings=[f"{w.title}: {w.message}" for w in q_warnings],
+        quality_warnings=q_warnings,
     )

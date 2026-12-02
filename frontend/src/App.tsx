@@ -322,6 +322,42 @@ export function App() {
             result={result}
             journalStyle={journalStyle}
             loading={loading}
+            extraPeakPositions={
+              Array.isArray(params.extra_peak_positions)
+                ? (params.extra_peak_positions as number[])
+                : []
+            }
+            onAddMissedPeaks={(positions) => {
+              const cur = Array.isArray(params.extra_peak_positions)
+                ? (params.extra_peak_positions as number[])
+                : [];
+              const merged = [...cur];
+              for (const pos of positions) {
+                if (!merged.some((v) => Math.abs(v - pos) < 0.05)) merged.push(pos);
+              }
+              const nextParams = { ...params, extra_peak_positions: merged };
+              setParams(nextParams);
+              void runProcessing(activeModule, files, nextParams, groundTruth);
+            }}
+            onRemoveExtraPeak={(pos) => {
+              const cur = Array.isArray(params.extra_peak_positions)
+                ? (params.extra_peak_positions as number[])
+                : [];
+              const nextList = cur.filter((v) => Math.abs(v - pos) >= 0.05);
+              const nextParams = { ...params, extra_peak_positions: nextList };
+              setParams(nextParams);
+              void runProcessing(activeModule, files, nextParams, groundTruth);
+            }}
+            onSelectTaucGamma={(gammaVal) => {
+              const nextParams = {
+                ...params,
+                tauc_gamma: gammaVal,
+                tauc_emin: null,
+                tauc_emax: null,
+              };
+              setParams(nextParams);
+              void runProcessing(activeModule, files, nextParams, groundTruth);
+            }}
           />
           {activeModule === "contact_angle" && <ManualContactAngle />}
         </main>

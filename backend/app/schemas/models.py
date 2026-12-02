@@ -69,6 +69,49 @@ class ProvenanceStep(BaseModel):
     empirical_defaults: list[str] = Field(default_factory=list)
 
 
+class QualityWarning(BaseModel):
+    code: str
+    severity: Literal["info", "warning", "error"] = "warning"
+    title: str
+    message: str
+    region: str | None = None
+    suggestion: str | None = None
+
+
+class MissedPeakCandidate(BaseModel):
+    x: float
+    residual_height: float
+    z_score: float
+    suggested_fwhm: float | None = None
+    unit: str = ""
+
+
+class UrbachResult(BaseModel):
+    eu_mev: float
+    eu_se_mev: float
+    fit_window_ev: tuple[float, float]
+    r_squared: float
+    rmse: float
+    residual: ResidualData | None = None
+
+
+class TaucComparisonPanel(BaseModel):
+    transition_type: Literal["direct", "indirect"]
+    label: str
+    gamma: float
+    eg_ev: float
+    eg_se_ev: float
+    r_squared: float
+    rmse: float
+    fit_window_ev: tuple[float, float]
+    edge_ev: float
+    x_label: str
+    y_label: str
+    series: list[SeriesData] = Field(default_factory=list)
+    residual: ResidualData
+    warnings: list[QualityWarning] = Field(default_factory=list)
+
+
 class ModuleProcessResponse(BaseModel):
     module: ModuleName
     sub_type: str | None = None
@@ -88,6 +131,10 @@ class ModuleProcessResponse(BaseModel):
     provenance: list[ProvenanceStep] = Field(default_factory=list)
     ground_truth_comparison: dict[str, Any] | None = None
     warnings: list[str] = Field(default_factory=list)
+    quality_warnings: list[QualityWarning] = Field(default_factory=list)
+    missed_peaks: list[MissedPeakCandidate] = Field(default_factory=list)
+    comparison_panels: list[TaucComparisonPanel] = Field(default_factory=list)
+    urbach_energy: UrbachResult | None = None
 
 
 class DetectResponse(BaseModel):

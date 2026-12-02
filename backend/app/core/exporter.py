@@ -203,11 +203,16 @@ def render_publication_figure(
                 xy=(ann.x, ann.y),
                 xytext=ann.ax_offset,
                 textcoords="offset points",
-                fontsize=7.8,
+                fontsize=7.6,
                 ha="center",
                 color="#000000",
+                bbox={"boxstyle": "round,pad=0.18", "facecolor": "#FFFFFF", "edgecolor": "#E2E8F0", "alpha": 0.9},
                 arrowprops={"arrowstyle": "-", "color": "#475569", "lw": 0.65},
             )
+        # Add headroom on Y axis when stacked annotations sit above peaks so labels never clip top spine
+        if resp.annotations and not resp.equal_aspect:
+            ymin_cur, ymax_cur = ax.get_ylim()
+            ax.set_ylim(ymin_cur, ymax_cur + 0.16 * max(ymax_cur - ymin_cur, 1e-9))
 
         ax.set_xlabel(resp.x_label, fontweight=cfg["label_weight"])
         ax.set_ylabel(resp.y_label, fontweight=cfg["label_weight"])

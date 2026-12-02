@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Callable
+from typing import Any, Callable
 import numpy as np
 from scipy.linalg import pinvh
 from scipy.optimize import least_squares
@@ -75,6 +75,74 @@ def linear_fit_with_errors(x: np.ndarray, y: np.ndarray) -> dict:
     }
 
 
+_FWHM_TO_SIGMA = 2.0 * float(np.sqrt(2.0 * np.log(2.0)))
+_INV_SQRT_2PI = 1.0 / float(np.sqrt(2.0 * np.pi))
+_INV_PI = 1.0 / float(np.pi)
+
+
+def make_multi_pv_model_and_jac(
+    n_peaks: int,
+    *,
+    eta_fixed: float | None = None,
+) -> tuple[Callable[..., np.ndarray], Callable[[np.ndarray, np.ndarray], np.ndarray]]:
+    """Return fast vectorized multi-Pseudo-Voigt model and exact analytical Jacobian."""
+    stride = 3 if eta_fixed is not None else 4
+
+    def model(xv: np.ndarray, *params: float) -> np.ndarray:
+        x_arr = np.asarray(xv, dtype=float)
+        acc = np.zeros_like(x_arr, dtype=float)
+        for j in range(n_peaks):
+            if stride == 3:
+                a, c, w = params[3 * j : 3 * j + 3]
+                eta = float(eta_fixed)
+            else:
+                a, c, w, eta = params[4 * j : 4 * j + 4]
+            w_s = max(float(w), 1e-6)
+            mix = float(np.clip(eta, 0.0, 1.0))
+            d = x_arr - c
+            sig = w_s / _FWHM_TO_SIGMA
+            g = (_INV_SQRT_2PI / sig) * np.exp(-0.5 * (d / sig) ** 2)
+            gam = 0.5 * w_s
+            l = _INV_PI * gam / (d * d + gam * gam)
+            acc += float(a) * (mix * l + (1.0 - mix) * g)
+        return acc
+
+    def jac(xv: np.ndarray, params: np.ndarray) -> np.ndarray:
+        x_arr = np.asarray(xv, dtype=float)
+        J = np.empty((len(x_arr), n_peaks * stride), dtype=float)
+        for j in range(n_peaks):
+            if stride == 3:
+                a, c, w = float(params[3 * j]), float(params[3 * j + 1]), float(params[3 * j + 2])
+                eta = float(eta_fixed)
+            else:
+                a, c, w, eta = float(params[4 * j]), float(params[4 * j + 1]), float(params[4 * j + 2]), float(params[4 * j + 3])
+            w_s = max(w, 1e-6)
+            mix = float(np.clip(eta, 0.0, 1.0))
+            d = x_arr - c
+            sig = w_s / _FWHM_TO_SIGMA
+            inv_sig2 = 1.0 / (sig * sig)
+            u2 = d * d * inv_sig2
+            g = (_INV_SQRT_2PI / sig) * np.exp(-0.5 * u2)
+            dg_dc = g * (d * inv_sig2)
+            dg_dw = g * ((u2 - 1.0) / w_s)
+
+            gam = 0.5 * w_s
+            denom = d * d + gam * gam
+            l = _INV_PI * gam / denom
+            dl_dc = l * (2.0 * d / denom)
+            dl_dw = l * ((d * d - gam * gam) / (w_s * denom))
+
+            col = stride * j
+            J[:, col] = mix * l + (1.0 - mix) * g
+            J[:, col + 1] = a * (mix * dl_dc + (1.0 - mix) * dg_dc)
+            J[:, col + 2] = a * (mix * dl_dw + (1.0 - mix) * dg_dw)
+            if stride == 4:
+                J[:, col + 3] = a * (l - g)
+        return J
+
+    return model, jac
+
+
 def nlls_fit_with_errors(
     model_fn: Callable[..., np.ndarray],
     x: np.ndarray,
@@ -82,6 +150,7 @@ def nlls_fit_with_errors(
     p0: list[float] | np.ndarray,
     bounds: tuple[list[float] | np.ndarray, list[float] | np.ndarray] = (-np.inf, np.inf),
     max_nfev: int = 4000,
+    jac_fn: Callable[[np.ndarray, np.ndarray], np.ndarray] | None = None,
 ) -> tuple[np.ndarray, np.ndarray, float, float, float, np.ndarray]:
     """Bounded nonlinear least squares returning (popt, perr, r2, rmse, s2, residual = y_obs - y_fit)."""
     x_arr = np.asarray(x, dtype=float)
@@ -91,7 +160,8 @@ def nlls_fit_with_errors(
     def fun(params: np.ndarray) -> np.ndarray:
         return model_fn(x_arr, *params) - y_arr
 
-    res = least_squares(fun, p0_arr, bounds=bounds, method="trf", max_nfev=max_nfev)
+    jac_arg: Any = (lambda params: jac_fn(x_arr, params)) if jac_fn is not None else "2-point"
+    res = least_squares(fun, p0_arr, jac=jac_arg, bounds=bounds, method="trf", max_nfev=max_nfev, ftol=1e-6, xtol=1e-6)
     popt = res.x
     y_hat = model_fn(x_arr, *popt)
     r2, rmse, s2, resid = compute_fit_statistics(y_arr, y_hat, n_params=len(popt))

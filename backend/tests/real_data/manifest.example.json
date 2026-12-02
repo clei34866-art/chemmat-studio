@@ -1,0 +1,48 @@
+{
+  "description": "本机未发表真实实验数据回归清单示例（复制为 manifest.json 并填入您自己的文件，manifest.json 已被 .gitignore 忽略）",
+  "cases": [
+    {
+      "file": "242-1.txt",
+      "module": "xrd",
+      "params": {
+        "baseline_method": "asls",
+        "baseline_lam": 1000000,
+        "baseline_p": 0.002,
+        "prominence_pct": 3.0,
+        "min_distance_deg": 0.5,
+        "max_peaks": 30
+      },
+      "expect": {
+        "min_r_squared": 0.90,
+        "min_peaks": 15
+      }
+    },
+    {
+      "file": "ZnO-1.txt",
+      "module": "spectroscopy",
+      "params": {
+        "sub_type": "uvvis",
+        "enable_tauc": true,
+        "tauc_gamma": 0.5,
+        "compare_transitions": true
+      },
+      "expect": {
+        "eg_range_ev": [3.15, 3.38]
+      }
+    },
+    {
+      "file": "TiO2-1.txt",
+      "module": "spectroscopy",
+      "params": {
+        "sub_type": "uvvis",
+        "enable_tauc": true,
+        "tauc_gamma": 2.0,
+        "kubelka_munk": false,
+        "compare_transitions": true
+      },
+      "expect": {
+        "eg_range_ev": [3.05, 3.35]
+      }
+    }
+  ]
+}
