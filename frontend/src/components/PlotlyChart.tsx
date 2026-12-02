@@ -417,7 +417,7 @@ export const MiniTaucChart: React.FC<MiniTaucChartProps> = ({ panel, journalStyl
       },
     };
 
-    PlotlyRuntime.react(el, traces, layout, { responsive: true, displaylogo: false });
+    PlotlyRuntime.react(el, traces, layout, { responsive: true, displaylogo: false, displayModeBar: false });
   }, [panel, journalStyle]);
 
   useEffect(() => {
@@ -528,7 +528,7 @@ export const SensitivityStripChart: React.FC<{
       },
     };
 
-    PlotlyRuntime.react(el, traces, layout, { responsive: true, displaylogo: false });
+    PlotlyRuntime.react(el, traces, layout, { responsive: true, displaylogo: false, displayModeBar: false });
   }, [sensitivity, journalStyle]);
 
   useEffect(() => {

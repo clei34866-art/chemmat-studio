@@ -1,8 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
+  BookOpenText,
   CheckCircle2,
   ClipboardList,
+  Copy,
   Info,
   LineChart,
   PlusCircle,
@@ -11,7 +13,8 @@ import {
   Table2,
   X,
 } from "lucide-react";
-import type { JournalStyle, ModuleProcessResponse } from "../types";
+import { generateMethodsParagraph } from "../api";
+import type { JournalStyle, MethodsParagraphResponse, ModuleProcessResponse } from "../types";
 import { EmpiricalBadge } from "./EmpiricalBadge";
 import { MainPlotlyChart, MiniTaucChart, ResidualPlotChart, SensitivityStripChart } from "./PlotlyChart";
 
@@ -25,7 +28,7 @@ interface PlotWorkspaceProps {
   onSelectTaucGamma?: (gamma: number) => void;
 }
 
-type BottomTab = "fit" | "table" | "ground_truth" | "provenance";
+type BottomTab = "fit" | "table" | "ground_truth" | "provenance" | "methods";
 
 export const PlotWorkspace: React.FC<PlotWorkspaceProps> = ({
   result,
@@ -37,6 +40,35 @@ export const PlotWorkspace: React.FC<PlotWorkspaceProps> = ({
   onSelectTaucGamma,
 }) => {
   const [activeTab, setActiveTab] = useState<BottomTab>("fit");
+  const [methodsText, setMethodsText] = useState<MethodsParagraphResponse | null>(null);
+  const [methodsBusy, setMethodsBusy] = useState<boolean>(false);
+  const [copiedLang, setCopiedLang] = useState<"zh" | "en" | null>(null);
+
+  useEffect(() => {
+    setMethodsText(null);
+    setCopiedLang(null);
+  }, [result]);
+
+  useEffect(() => {
+    if (activeTab === "methods" && result && !methodsText && !methodsBusy) {
+      setMethodsBusy(true);
+      generateMethodsParagraph([result])
+        .then((res) => setMethodsText(res))
+        .catch(() => setMethodsText(null))
+        .finally(() => setMethodsBusy(false));
+    }
+  }, [activeTab, result, methodsText, methodsBusy]);
+
+  const handleCopyMethods = async (lang: "zh" | "en") => {
+    if (!methodsText) return;
+    try {
+      await navigator.clipboard.writeText(methodsText[lang]);
+      setCopiedLang(lang);
+      setTimeout(() => setCopiedLang(null), 1800);
+    } catch {
+      // Fallback ignored in headless environments
+    }
+  };
 
   if (!result) {
     return (
@@ -143,6 +175,20 @@ export const PlotWorkspace: React.FC<PlotWorkspaceProps> = ({
               alt="Contact Angle Annotated Droplet"
               className="max-h-[345px] rounded border border-[#E2E8F0] object-contain"
             />
+          </div>
+        ) : result.annotated_image_base64 ? (
+          <div className="grid grid-cols-1 items-center gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+            <div className="flex flex-col items-center justify-center rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+              <div className="mb-1 text-[11px] font-semibold text-[#334155]">
+                颗粒分割轮廓标注图（绿框=统计颗粒 · 蓝点=质心）
+              </div>
+              <img
+                src={`data:image/png;base64,${result.annotated_image_base64}`}
+                alt="SEM Annotated Particles"
+                className="max-h-[340px] w-full rounded object-contain"
+              />
+            </div>
+            <MainPlotlyChart result={result} journalStyle={journalStyle} />
           </div>
         ) : (
           <MainPlotlyChart result={result} journalStyle={journalStyle} />
@@ -409,6 +455,18 @@ export const PlotWorkspace: React.FC<PlotWorkspaceProps> = ({
             <ClipboardList className="h-3.5 w-3.5" />
             处理参数溯源日志
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("methods")}
+            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium ${
+              activeTab === "methods"
+                ? "bg-white text-[#1D4ED8] shadow-2xs ring-1 ring-[#E2E8F0]"
+                : "text-[#475569] hover:text-[#0F172A]"
+            }`}
+          >
+            <BookOpenText className="h-3.5 w-3.5" />
+            方法段落（中/英）
+          </button>
         </div>
 
         <div className="flex-1 overflow-auto p-3">
@@ -554,6 +612,54 @@ export const PlotWorkspace: React.FC<PlotWorkspaceProps> = ({
                   </pre>
                 </div>
               ))}
+            </div>
+          )}
+
+          {activeTab === "methods" && (
+            <div className="space-y-3 text-xs">
+              <p className="text-[11px] text-[#64748B]">
+                所有数值严格提取自本次实际处理日志与拟合结果（绝不编造仪器型号或未记录参数），可直接粘贴到论文实验与数据处理章节。
+              </p>
+              {methodsBusy ? (
+                <div className="py-4 text-center text-[#64748B]">正在根据处理日志生成中英文方法段...</div>
+              ) : methodsText ? (
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                  <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="font-semibold text-[#0F172A]">中文「数据处理方法」段落</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyMethods("zh")}
+                        className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#1D4ED8] hover:bg-[#EFF6FF]"
+                      >
+                        <Copy className="h-3 w-3" />
+                        {copiedLang === "zh" ? "已复制" : "复制中文"}
+                      </button>
+                    </div>
+                    <p className="whitespace-pre-wrap leading-relaxed text-[#334155]">
+                      {methodsText.zh}
+                    </p>
+                  </div>
+                  <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="font-semibold text-[#0F172A]">English Data Processing Paragraph</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyMethods("en")}
+                        className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#1D4ED8] hover:bg-[#EFF6FF]"
+                      >
+                        <Copy className="h-3 w-3" />
+                        {copiedLang === "en" ? "Copied" : "Copy EN"}
+                      </button>
+                    </div>
+                    <p className="whitespace-pre-wrap leading-relaxed text-[#334155]">
+                      {methodsText.en}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-[#64748B]">暂无方法段输出。</div>
+              )}
             </div>
           )}
         </div>

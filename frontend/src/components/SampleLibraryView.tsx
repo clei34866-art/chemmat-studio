@@ -314,6 +314,8 @@ export const SampleLibraryView: React.FC<SampleLibraryViewProps> = ({
                 <option value="xps">XPS</option>
                 <option value="electrochem">电化学</option>
                 <option value="xy">XY</option>
+                <option value="thermal">热分析 TGA/DSC</option>
+                <option value="sem">SEM 粒径</option>
               </select>
               <select
                 value={batchVar}

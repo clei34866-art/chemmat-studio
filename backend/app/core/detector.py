@@ -13,17 +13,29 @@ def detect_file_type(filename: str, content: bytes) -> DetectResponse:
     name_low = filename.lower()
 
     if is_image_file(filename, content):
+        is_sem_hint = any(k in name_low for k in ("sem", "tem", "particle", "nano", "micrograph", "grain"))
         try:
             with Image.open(io.BytesIO(content)) as im:
                 w, h = im.size
-            reason = f"检测到图像文件 ({w}×{h} px)，自动判别为接触角液滴图像分析模块。"
+            size_str = f"{w}×{h} px"
         except Exception:
-            reason = "检测到图像文件扩展名，自动判别为接触角模块。"
+            size_str = "图像"
+        if is_sem_hint:
+            return DetectResponse(
+                module="sem",
+                sub_type="particle_size",
+                confidence=0.96,
+                reason=f"检测到电镜颗粒图像 ({size_str}, 文件名含 SEM/颗粒特征)，自动判别为 SEM 粒径统计模块。",
+                is_image=True,
+                columns=["Image (RGB)"],
+                preview_rows=[],
+                suggested_params={"scale_nm_per_px": 2.0, "particle_polarity": "bright", "exclude_bottom_pct": 12.0},
+            )
         return DetectResponse(
             module="contact_angle",
             sub_type="droplet_image",
             confidence=0.98,
-            reason=reason,
+            reason=f"检测到图像文件 ({size_str})，自动判别为接触角液滴图像分析模块（如为 SEM 电镜图请切换至模块 8）。",
             is_image=True,
             columns=["Image (RGB)"],
             preview_rows=[],
@@ -175,6 +187,35 @@ def detect_file_type(filename: str, content: bytes) -> DetectResponse:
             columns=parsed.columns,
             preview_rows=parsed.preview_rows,
             suggested_params={"sub_type": "gcd"},
+        )
+
+    # 5b. Thermal Analysis (TGA / DSC)
+    if (
+        any(k in col_joined for k in ("heat flow", "dsc", "w/g", "mw/mg"))
+        or "dsc" in name_low
+    ):
+        return DetectResponse(
+            module="thermal",
+            sub_type="dsc",
+            confidence=0.95,
+            reason=f"检测到温度-热流特征 ({parsed.columns[0]} vs {parsed.columns[1]})，自动识别为热分析 DSC 模块。",
+            columns=parsed.columns,
+            preview_rows=parsed.preview_rows,
+            suggested_params={"sub_type": "dsc", "heating_rate_c_min": 10.0},
+        )
+
+    if (
+        (any(k in col_joined for k in ("temp", "°c", "t (c)")) and any(k in col_joined for k in ("weight", "mass", "tg", "dtg")))
+        or any(k in name_low for k in ("tga", "dtg"))
+    ):
+        return DetectResponse(
+            module="thermal",
+            sub_type="tga",
+            confidence=0.95,
+            reason=f"检测到温度-质量失重特征 ({parsed.columns[0]} vs {parsed.columns[1]})，自动识别为热分析 TGA/DTG 模块。",
+            columns=parsed.columns,
+            preview_rows=parsed.preview_rows,
+            suggested_params={"sub_type": "tga"},
         )
 
     # 6. Numeric range heuristic fallback before XY

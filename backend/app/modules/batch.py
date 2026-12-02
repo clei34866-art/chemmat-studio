@@ -7,7 +7,9 @@ from app.core.diagnostics import detect_residual_systematics
 from app.core.fitting import linear_fit_with_errors
 from app.modules.contact_angle import process_contact_angle
 from app.modules.electrochem import process_electrochem
+from app.modules.sem import process_sem
 from app.modules.spectroscopy import process_spectroscopy
+from app.modules.thermal import process_thermal
 from app.modules.xps import process_xps
 from app.modules.xrd import process_xrd
 from app.modules.xy import process_xy
@@ -64,6 +66,17 @@ MODULE_ALLOWED_PARAMS: dict[str, set[str]] = {
         "path_length_cm", "kubelka_munk", "tauc_emin", "tauc_emax",
         "enable_sensitivity", "skip_rows",
     },
+    "thermal": {
+        "sub_type", "smooth_window", "smooth_polyorder", "heating_rate_c_min",
+        "endo_direction", "baseline_method", "baseline_lam", "baseline_p",
+        "prominence_pct", "min_distance_c", "enable_sensitivity", "skip_rows",
+    },
+    "sem": {
+        "scale_nm_per_px", "scale_bar_nm", "scale_bar_px", "particle_polarity",
+        "threshold_mode", "manual_threshold", "blur_kernel", "watershed_split",
+        "watershed_min_dist_px", "min_diam_px", "max_diam_px", "min_circularity",
+        "exclude_bottom_pct", "dist_model", "n_bins", "enable_sensitivity",
+    },
 }
 
 
@@ -82,6 +95,10 @@ def run_single_module(module: ModuleName, filename: str, content: bytes, params:
         return process_electrochem([(filename, content)], **filtered)
     if module == "spectroscopy":
         return process_spectroscopy([(filename, content)], **filtered)
+    if module == "thermal":
+        return process_thermal([(filename, content)], **filtered)
+    if module == "sem":
+        return process_sem(content, filename=filename, **filtered)
     raise ValueError(f"Unsupported module: {module}")
 
 
@@ -196,6 +213,31 @@ def extract_primary_metric(
         if fit and fit.parameters:
             p0 = fit.parameters[0]
             return "contact_angle_mean_deg", "接触角 θ", "°", float(p0.value), float(p0.std_error), 0.0
+
+    if mod == "thermal":
+        if resp.sub_type == "dsc":
+            if key in {"auto", "primary_enthalpy_j_g"} and "primary_enthalpy_j_g" in sm:
+                p_dh = next((p for p in (fit.parameters if fit else []) if p.name.endswith("_dh")), None)
+                return "primary_enthalpy_j_g", "主峰热焓 ΔH", "J/g", float(sm["primary_enthalpy_j_g"]), float(p_dh.std_error) if p_dh else 0.0, _sens_se("primary_enthalpy_j_g")
+            if "primary_tpeak_c" in sm:
+                return "primary_tpeak_c", "主峰温度 T_peak", "°C", float(sm["primary_tpeak_c"]), 0.0, 0.0
+        else:
+            if key == "total_mass_loss_pct" and "total_mass_loss_pct" in sm:
+                return "total_mass_loss_pct", "总失重 Δm", "%", float(sm["total_mass_loss_pct"]), 0.0, 0.0
+            if "primary_tpeak_c" in sm:
+                p_tp = next((p for p in (fit.parameters if fit else []) if p.name.endswith("_tpeak")), None)
+                return "primary_tpeak_c", "主失重峰温度 T_peak", "°C", float(sm["primary_tpeak_c"]), float(p_tp.std_error) if p_tp else 0.0, _sens_se("primary_tpeak_c")
+
+    if mod == "sem":
+        if "mean_diameter_nm" in sm:
+            return (
+                "mean_diameter_nm",
+                "平均等效粒径 D_mean",
+                "nm",
+                float(sm["mean_diameter_nm"]),
+                float(sm.get("mean_diameter_se_nm", 0.0)),
+                _sens_se("mean_diameter_nm"),
+            )
 
     # Generic fallback from first fit parameter
     if fit and fit.parameters:

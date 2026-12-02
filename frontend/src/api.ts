@@ -1,8 +1,10 @@
 import type {
   AnalysisRunRecord,
   BatchTrendResponse,
+  ComposerPanelItem,
   DetectResponse,
   JournalStyle,
+  MethodsParagraphResponse,
   ModuleName,
   ModuleProcessResponse,
   RecipeDocument,
@@ -344,4 +346,72 @@ export async function saveLibraryAnalysisRun(payload: {
 export async function deleteLibraryAnalysisRun(runId: number): Promise<void> {
   const res = await fetch(`/api/library/runs/${runId}`, { method: "DELETE" });
   if (!res.ok) throw new Error("删除分析记录失败");
+}
+
+// --- Stage 3: Bilingual Methods Writer & Multi-Panel Publication Composer ---
+
+export async function generateMethodsParagraph(
+  results: ModuleProcessResponse[],
+  sampleName = ""
+): Promise<MethodsParagraphResponse> {
+  const res = await fetch("/api/methods/generate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ results, sample_name: sampleName }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "方法段生成失败");
+  }
+  return res.json();
+}
+
+export async function composeFigurePreview(
+  panels: ComposerPanelItem[],
+  layout: "auto" | "1x2" | "1x3" | "2x1" | "2x2" | "2x3",
+  journalStyle: JournalStyle,
+  sampleName = ""
+): Promise<{ preview_base64: string; methods: MethodsParagraphResponse }> {
+  const res = await fetch("/api/compose/figure", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      panels: panels.map((p) => ({ result: p.result, label: p.label, view: p.view })),
+      layout,
+      journal_style: journalStyle,
+      fmt: "png",
+      dpi: 160,
+      sample_name: sampleName,
+      preview_json: true,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "多表征拼图渲染失败");
+  }
+  return res.json();
+}
+
+export async function downloadComposedFigure(
+  panels: ComposerPanelItem[],
+  layout: "auto" | "1x2" | "1x3" | "2x1" | "2x2" | "2x3",
+  journalStyle: JournalStyle,
+  fmt: "png" | "svg" | "pdf",
+  dpi: number
+): Promise<void> {
+  const res = await fetch("/api/compose/figure", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      panels: panels.map((p) => ({ result: p.result, label: p.label, view: p.view })),
+      layout,
+      journal_style: journalStyle,
+      fmt,
+      dpi,
+      preview_json: false,
+    }),
+  });
+  if (!res.ok) throw new Error("拼图导出失败");
+  const blob = await res.blob();
+  triggerBlobDownload(blob, `chemmat_figure_${layout}_${journalStyle}.${fmt}`);
 }

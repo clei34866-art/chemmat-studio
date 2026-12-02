@@ -16,14 +16,18 @@ from app.modules.contact_angle import (
     process_contact_angle,
 )
 from app.modules.electrochem import process_electrochem
+from app.modules.sem import process_sem
 from app.modules.spectroscopy import process_spectroscopy
+from app.modules.thermal import process_thermal
 from app.modules.xps import process_xps
 from app.modules.xrd import process_xrd
 from app.modules.xy import process_xy
 from app.schemas.models import DetectResponse, JournalStyle, ModuleName, ModuleProcessResponse
 from app.synthetic.gen_contact_angle import generate_contact_angle_synthetic
 from app.synthetic.gen_electrochem import generate_electrochem_synthetic
+from app.synthetic.gen_sem import generate_sem_synthetic
 from app.synthetic.gen_spectroscopy import generate_spectroscopy_synthetic
+from app.synthetic.gen_thermal import generate_thermal_synthetic
 from app.synthetic.gen_xps import generate_xps_synthetic
 from app.synthetic.gen_xrd import generate_xrd_synthetic
 from app.synthetic.gen_xy import generate_xy_synthetic
@@ -48,7 +52,7 @@ def health() -> dict[str, Any]:
     return {
         "status": "ok",
         "service": "ChemMat Studio API",
-        "modules": ["xy", "xrd", "xps", "contact_angle", "electrochem", "spectroscopy"],
+        "modules": ["xy", "xrd", "xps", "contact_angle", "electrochem", "spectroscopy", "thermal", "sem"],
     }
 
 
@@ -80,6 +84,10 @@ def get_synthetic_dataset(
             raw = generate_electrochem_synthetic(sub_type=sub_type or "eis")
         elif module == "spectroscopy":
             raw = generate_spectroscopy_synthetic(sub_type=sub_type or "uvvis")
+        elif module == "thermal":
+            raw = generate_thermal_synthetic(sub_type=sub_type or "tga")
+        elif module == "sem":
+            raw = generate_sem_synthetic()
         else:
             raise HTTPException(status_code=404, detail=f"Unknown module: {module}")
     except ValueError as exc:
@@ -178,6 +186,29 @@ async def process_module(
                 "enable_sensitivity", "skip_rows",
             }
             return process_spectroscopy(file_pairs, **{k: v for k, v in params.items() if k in allowed}, ground_truth=gt)
+
+        if module == "thermal":
+            allowed = {
+                "sub_type", "smooth_window", "smooth_polyorder", "heating_rate_c_min",
+                "endo_direction", "baseline_method", "baseline_lam", "baseline_p",
+                "prominence_pct", "min_distance_c", "enable_sensitivity", "skip_rows",
+            }
+            return process_thermal(file_pairs, **{k: v for k, v in params.items() if k in allowed}, ground_truth=gt)
+
+        if module == "sem":
+            allowed = {
+                "scale_nm_per_px", "scale_bar_nm", "scale_bar_px", "particle_polarity",
+                "threshold_mode", "manual_threshold", "blur_kernel", "watershed_split",
+                "watershed_min_dist_px", "min_diam_px", "max_diam_px", "min_circularity",
+                "exclude_bottom_pct", "dist_model", "n_bins", "enable_sensitivity",
+            }
+            fn, content = file_pairs[0]
+            return process_sem(
+                content,
+                filename=fn,
+                **{k: v for k, v in params.items() if k in allowed},
+                ground_truth=gt,
+            )
 
         raise HTTPException(status_code=404, detail=f"Unknown module: {module}")
     except Exception as exc:

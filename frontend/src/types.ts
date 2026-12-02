@@ -4,7 +4,9 @@ export type ModuleName =
   | "xps"
   | "contact_angle"
   | "electrochem"
-  | "spectroscopy";
+  | "spectroscopy"
+  | "thermal"
+  | "sem";
 
 export type JournalStyle = "nature" | "adv_mater" | "chinese_core";
 
@@ -264,4 +266,18 @@ export interface SyntheticDatasetResponse {
   files: { filename: string; content_base64: string; mime_type: string }[];
   ground_truth: Record<string, unknown>;
   default_params: Record<string, unknown>;
+}
+
+export interface MethodsParagraphResponse {
+  zh: string;
+  en: string;
+  per_module: { module: string; zh: string; en: string }[];
+}
+
+export interface ComposerPanelItem {
+  id: string;
+  result: ModuleProcessResponse;
+  label: string;
+  view: "auto" | "curve" | "image";
+  sourceTitle: string;
 }

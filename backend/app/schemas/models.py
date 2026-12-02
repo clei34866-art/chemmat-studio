@@ -10,6 +10,8 @@ ModuleName = Literal[
     "contact_angle",
     "electrochem",
     "spectroscopy",
+    "thermal",
+    "sem",
 ]
 
 JournalStyle = Literal["nature", "adv_mater", "chinese_core"]

@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router as api_router
 from app.api.stage2_routes import stage2_router
+from app.api.stage3_routes import stage3_router
 
 DEFAULT_LOCAL_ORIGINS = [
     "http://127.0.0.1:8000",
@@ -44,6 +45,7 @@ app.add_middleware(
 
 app.include_router(api_router)
 app.include_router(stage2_router)
+app.include_router(stage3_router)
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if (FRONTEND_DIST / "assets").exists():

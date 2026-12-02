@@ -84,6 +84,15 @@ const MODULE_METRICS: Record<ModuleName, { value: string; label: string }[]> = {
   contact_angle: [
     { value: "auto", label: "平均接触角 θ (°)" },
   ],
+  thermal: [
+    { value: "auto", label: "自动（TGA 主峰温度 / DSC 热焓 ΔH）" },
+    { value: "primary_tpeak_c", label: "主失重/热效应峰温度 T_peak (°C)" },
+    { value: "total_mass_loss_pct", label: "TGA 总失重 Δm (%)" },
+    { value: "primary_enthalpy_j_g", label: "DSC 主峰热焓 ΔH (J/g)" },
+  ],
+  sem: [
+    { value: "auto", label: "平均等效粒径 D_mean (nm)" },
+  ],
 };
 
 function guessNumericFromName(name: string, fallback: number): string {
@@ -254,6 +263,8 @@ export const BatchTrendView: React.FC<BatchTrendViewProps> = ({
               <option value="electrochem">电化学 (EIS/CV/GCD)</option>
               <option value="xy">万能 XY</option>
               <option value="contact_angle">接触角</option>
+              <option value="thermal">热分析 TGA / DSC</option>
+              <option value="sem">SEM 粒径统计</option>
             </select>
           </div>
           <div>

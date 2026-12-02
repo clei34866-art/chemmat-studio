@@ -818,6 +818,276 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
             )}
           </>
         )}
+
+        {module === "thermal" && (
+          <>
+            <div>
+              <FieldLabel label="热分析子类型（切换并可加载对应合成示例）" />
+              <div className="grid grid-cols-2 gap-1.5">
+                {(["tga", "dsc"] as const).map((st) => {
+                  const active = str("sub_type", "tga") === st;
+                  return (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => {
+                        set("sub_type", st);
+                        onSubTypeQuickLoad?.(st);
+                      }}
+                      className={`rounded border py-1 text-[11px] font-semibold uppercase ${
+                        active
+                          ? "border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]"
+                          : "border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]"
+                      }`}
+                    >
+                      {st === "tga" ? "TGA / DTG" : "DSC 热焓"}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {str("sub_type", "tga") === "dsc" ? (
+              <div className="space-y-2 rounded border border-[#FDE68A] bg-[#FFFBEB] p-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <FieldLabel label="升温速率 β (°C/min)" empirical />
+                    <input
+                      type="number"
+                      step="1"
+                      min="0.5"
+                      value={num("heating_rate_c_min", 10)}
+                      onChange={(e) => set("heating_rate_c_min", Number(e.target.value))}
+                      className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel label="吸热峰方向" />
+                    <select
+                      value={str("endo_direction", "down")}
+                      onChange={(e) => set("endo_direction", e.target.value)}
+                      className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                    >
+                      <option value="down">吸热向下 (Endo ↓)</option>
+                      <option value="up">吸热向上 (Endo ↑)</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <FieldLabel label="基线算法" empirical />
+                    <select
+                      value={str("baseline_method", "asls")}
+                      onChange={(e) => set("baseline_method", e.target.value)}
+                      className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                    >
+                      <option value="asls">AsLS 非对称最小二乘</option>
+                      <option value="linear">线性端点基线</option>
+                      <option value="poly">多项式基线</option>
+                      <option value="rubberband">Rubberband 凸包</option>
+                    </select>
+                  </div>
+                  <div>
+                    <FieldLabel label="寻峰显著性 (%)" />
+                    <input
+                      type="number"
+                      step="1"
+                      value={num("prominence_pct", 10)}
+                      onChange={(e) => set("prominence_pct", Number(e.target.value))}
+                      className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <FieldLabel label="SG 平滑窗口 (点)" empirical />
+                    <input
+                      type="number"
+                      step="2"
+                      min="5"
+                      value={num("smooth_window", 11)}
+                      onChange={(e) => set("smooth_window", Number(e.target.value))}
+                      className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel label="DTG 寻峰阈值 (%)" empirical />
+                    <input
+                      type="number"
+                      step="1"
+                      value={num("prominence_pct", 8)}
+                      onChange={(e) => set("prominence_pct", Number(e.target.value))}
+                      className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <FieldLabel label="相邻失重峰最小间距 (°C)" />
+                  <input
+                    type="number"
+                    step="5"
+                    min="5"
+                    value={num("min_distance_c", 25)}
+                    onChange={(e) => set("min_distance_c", Number(e.target.value))}
+                    className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  />
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {module === "sem" && (
+          <>
+            <div className="space-y-2 rounded border border-[#FDE68A] bg-[#FFFBEB] p-2.5">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#92400E]">比例尺标定（必核对）</span>
+                <EmpiricalBadge />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <FieldLabel label="标尺实际长度 (nm)" />
+                  <input
+                    type="number"
+                    step="10"
+                    placeholder="如 200"
+                    value={params.scale_bar_nm != null ? String(params.scale_bar_nm) : ""}
+                    onChange={(e) => set("scale_bar_nm", e.target.value === "" ? null : Number(e.target.value))}
+                    className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="标尺像素宽度 (px)" />
+                  <input
+                    type="number"
+                    step="1"
+                    placeholder="如 100"
+                    value={params.scale_bar_px != null ? String(params.scale_bar_px) : ""}
+                    onChange={(e) => set("scale_bar_px", e.target.value === "" ? null : Number(e.target.value))}
+                    className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  />
+                </div>
+              </div>
+              <div>
+                <FieldLabel label="或直接指定换算比例 (nm/px)" empirical />
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0.01"
+                  value={num("scale_nm_per_px", 2.0)}
+                  onChange={(e) => set("scale_nm_per_px", Number(e.target.value))}
+                  className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <FieldLabel label="颗粒明暗极性" />
+                  <select
+                    value={str("particle_polarity", "bright")}
+                    onChange={(e) => set("particle_polarity", e.target.value)}
+                    className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  >
+                    <option value="bright">亮颗粒 / 暗背底 (SEM)</option>
+                    <option value="dark">暗颗粒 / 亮背底 (TEM)</option>
+                  </select>
+                </div>
+                <div>
+                  <FieldLabel label="二值化阈值方式" />
+                  <select
+                    value={str("threshold_mode", "otsu")}
+                    onChange={(e) => set("threshold_mode", e.target.value)}
+                    className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  >
+                    <option value="otsu">Otsu 自动阈值</option>
+                    <option value="manual">手动灰度阈值</option>
+                  </select>
+                </div>
+              </div>
+
+              {str("threshold_mode", "otsu") === "manual" && (
+                <div>
+                  <FieldLabel label={`手动灰度阈值 (${num("manual_threshold", 128)})`} />
+                  <input
+                    type="range"
+                    min="10"
+                    max="245"
+                    value={num("manual_threshold", 128)}
+                    onChange={(e) => set("manual_threshold", Number(e.target.value))}
+                    className="w-full"
+                  />
+                </div>
+              )}
+
+              <label className="flex items-center gap-2 font-medium text-[#0F172A]">
+                <input
+                  type="checkbox"
+                  checked={bool("watershed_split", true)}
+                  onChange={(e) => set("watershed_split", e.target.checked)}
+                />
+                启用距离变换分水岭拆分粘连颗粒
+              </label>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <FieldLabel label="最小圆度过滤" />
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0.1"
+                    max="0.95"
+                    value={num("min_circularity", 0.45)}
+                    onChange={(e) => set("min_circularity", Number(e.target.value))}
+                    className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="裁除底部信息栏 (%)" />
+                  <input
+                    type="number"
+                    step="2"
+                    min="0"
+                    max="35"
+                    value={num("exclude_bottom_pct", 12)}
+                    onChange={(e) => set("exclude_bottom_pct", Number(e.target.value))}
+                    className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <FieldLabel label="粒径分布拟合模型" />
+                  <select
+                    value={str("dist_model", "lognormal")}
+                    onChange={(e) => set("dist_model", e.target.value)}
+                    className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  >
+                    <option value="lognormal">对数正态分布 (Log-Normal)</option>
+                    <option value="gaussian">高斯正态分布 (Gaussian)</option>
+                  </select>
+                </div>
+                <div>
+                  <FieldLabel label="直方图分箱数" />
+                  <input
+                    type="number"
+                    step="2"
+                    min="6"
+                    max="30"
+                    value={num("n_bins", 14)}
+                    onChange={(e) => set("n_bins", Number(e.target.value))}
+                    className="font-mono-num w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+          </>
+        )}
         {module !== "contact_angle" && (
           <div className="rounded border border-[#BFDBFE] bg-[#EFF6FF]/60 p-2.5">
             <label className="flex items-start gap-2 text-[11px] font-medium text-[#1E3A8A]">

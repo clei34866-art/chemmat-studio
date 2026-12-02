@@ -5,7 +5,9 @@ import {
   CheckCircle2,
   Droplets,
   FileText,
+  Flame,
   Layers,
+  Microscope,
   Sparkles,
   Trash2,
   UploadCloud,
@@ -27,12 +29,14 @@ import {
   validateRecipeJson,
 } from "./api";
 import { BatchTrendView, type LibraryBatchSeedItem } from "./components/BatchTrendView";
+import { FigureComposerView } from "./components/FigureComposerView";
 import { JournalToolbar, type AppWorkspaceMode } from "./components/JournalToolbar";
 import { ManualContactAngle } from "./components/ManualContactAngle";
 import { ParameterInspector } from "./components/ParameterInspector";
 import { PlotWorkspace } from "./components/PlotWorkspace";
 import { SampleLibraryView } from "./components/SampleLibraryView";
 import type {
+  ComposerPanelItem,
   DetectResponse,
   JournalStyle,
   ModuleName,
@@ -53,6 +57,8 @@ const MODULE_META: {
   { id: "contact_angle", label: "4. 接触角", desc: "液滴轮廓 · 左右角标注", icon: Droplets },
   { id: "electrochem", label: "5. 电化学", desc: "CV · GCD · EIS · 长循环", icon: Sparkles },
   { id: "spectroscopy", label: "6. 光谱分析", desc: "UV-Vis Tauc · FTIR · Raman", icon: Waves },
+  { id: "thermal", label: "7. 热分析 TGA/DSC", desc: "失重台阶 · DTG · 热焓积分", icon: Flame },
+  { id: "sem", label: "8. SEM 粒径", desc: "颗粒分割 · 分布拟合 · PDI", icon: Microscope },
 ];
 
 export function App() {
@@ -77,6 +83,9 @@ export function App() {
     xAxisLabel: string;
     items: LibraryBatchSeedItem[];
   } | null>(null);
+
+  // Stage 3: Multi-Panel Publication Composer basket
+  const [composerPanels, setComposerPanels] = useState<ComposerPanelItem[]>([]);
 
   // Stage 2: Save-to-Library Modal
   const [saveModalOpen, setSaveModalOpen] = useState<boolean>(false);
@@ -359,14 +368,39 @@ export function App() {
         onJournalChange={setJournalStyle}
         result={result}
         exportBusy={exportBusy}
+        composerCount={composerPanels.length}
         onExportFigure={handleExportFigure}
         onExportData={handleExportData}
         onExportRecipe={() => void handleExportRecipe()}
         onImportRecipe={(f) => void handleImportRecipe(f)}
         onOpenSaveToLibrary={() => void handleOpenSaveToLibrary()}
+        onAddToComposer={() => {
+          if (!result) return;
+          const nextIdx = composerPanels.length;
+          const label = `(${String.fromCharCode(97 + nextIdx)})`;
+          setComposerPanels((prev) => [
+            ...prev,
+            {
+              id: `panel-${Date.now()}-${prev.length}`,
+              result,
+              label,
+              view: result.plot_mode === "image" ? "image" : "auto",
+              sourceTitle: `${result.module.toUpperCase()} · ${files[0]?.name || result.title}`,
+            },
+          ]);
+          setStatusBanner(`已将当前图加入「论文拼图」子图 ${label}（共 ${nextIdx + 1} 张，可切换顶栏「论文拼图」排版导出）`);
+        }}
       />
 
-      {workspaceMode === "batch" ? (
+      {workspaceMode === "composer" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <FigureComposerView
+            panels={composerPanels}
+            onPanelsChange={setComposerPanels}
+            journalStyle={journalStyle}
+          />
+        </div>
+      ) : workspaceMode === "batch" ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <BatchTrendView
             defaultModule={activeModule}
