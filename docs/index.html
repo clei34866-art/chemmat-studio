@@ -141,10 +141,10 @@
       <div class="stat"><div class="k">出图与桌面交付</div><div class="v">300·600 <small>DPI / .exe</small></div></div>
     </div>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/clei34866-art/chemmat-studio/releases/download/v0.4.0/ChemMatStudio-v0.4.0-win64-setup.exe" target="_blank" rel="noopener">下载 Windows 安装包 (.exe)</a>
-      <a class="btn ghost" href="https://github.com/clei34866-art/chemmat-studio/releases/download/v0.4.0/ChemMatStudio-v0.4.0-win64-portable.zip" target="_blank" rel="noopener">绿色免安装版 (.zip)</a>
-      <a class="btn ghost" href="#modules">八大模块与精度</a>
+      <a class="btn primary" href="#modules">查看八大模块</a>
+      <a class="btn ghost" href="#capabilities">科研工作流亮点</a>
       <a class="btn ghost" href="#shots">实操截图</a>
+      <a class="btn ghost" href="#quickstart">快速开始 / 构建安装包</a>
     </div>
   </div>
 
@@ -269,13 +269,8 @@
 
   <!-- 快速开始 -->
   <section id="quickstart">
-    <div class="sec-head"><span class="no">TAB 05</span><h2>下载安装包与快速开始</h2><span class="note">支持一键安装包、绿色压缩包或源码启动</span></div>
-    <div class="cta" style="margin-top:0; margin-bottom:16px;">
-      <a class="btn primary" href="https://github.com/clei34866-art/chemmat-studio/releases/download/v0.4.0/ChemMatStudio-v0.4.0-win64-setup.exe" target="_blank" rel="noopener">下载图形化安装包 (ChemMatStudio-v0.4.0-win64-setup.exe)</a>
-      <a class="btn ghost" href="https://github.com/clei34866-art/chemmat-studio/releases/download/v0.4.0/ChemMatStudio-v0.4.0-win64-portable.zip" target="_blank" rel="noopener">下载绿色压缩包 (.zip)</a>
-      <a class="btn ghost" href="https://github.com/clei34866-art/chemmat-studio/releases/tag/v0.4.0" target="_blank" rel="noopener">Release v0.4.0 校验清单 ↗</a>
-    </div>
-    <div class="code"><span class="c"># 1. 或克隆仓库并在本地一键启动开发/生产工作台</span>
+    <div class="sec-head"><span class="no">TAB 05</span><h2>快速开始与 Windows 安装包构建</h2><span class="note">支持源码一键运行或本机构建安装包</span></div>
+    <div class="code"><span class="c"># 1. 克隆仓库并在本地一键启动开发/生产工作台</span>
 git clone https://github.com/clei34866-art/chemmat-studio.git
 cd chemmat-studio
 .\start.ps1
@@ -286,7 +281,7 @@ cd chemmat-studio
 <span class="c"># 3. 运行全部 47 项合成真值、顶刊真实数据与打包自动化回归测试</span>
 cd backend
 uv run pytest -v</div>
-    <div class="honest"><b>架构诚实说明：</b>科学计算引擎是本地 Python 后端（FastAPI + NumPy / SciPy / OpenCV / Matplotlib），无法在纯静态的 GitHub Pages 上运行。本页是项目展示与安装包分发入口，完整工作台请下载上方 Windows 安装包，或按说明在本地启动源码。</div>
+    <div class="honest"><b>架构诚实说明：</b>科学计算引擎是本地 Python 后端（FastAPI + NumPy / SciPy / OpenCV / Matplotlib），无法在纯静态的 GitHub Pages 上运行。本页是项目展示与实测图集，完整工作台请在本地启动源码或运行本地打包生成的 <code>ChemMatStudio-v0.4.0-win64-setup.exe</code> / <code>ChemMatStudio.exe</code>。</div>
   </section>
 
   <footer>

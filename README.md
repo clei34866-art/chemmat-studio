@@ -41,15 +41,6 @@
 
 ---
 
-## Windows 安装包直接下载（免 Python / Node 环境）
-
-前往 [GitHub Releases v0.4.0](https://github.com/clei34866-art/chemmat-studio/releases/tag/v0.4.0) 获取 Windows 64 位已打包发行版：
-
-- **图形化安装向导（推荐，免管理员权限）**：[`ChemMatStudio-v0.4.0-win64-setup.exe`](https://github.com/clei34866-art/chemmat-studio/releases/download/v0.4.0/ChemMatStudio-v0.4.0-win64-setup.exe)（支持选择目录、创建桌面/开始菜单快捷方式、「设置 → 应用」标准卸载与静默参数 `--silent`）
-- **免安装绿色压缩包**：[`ChemMatStudio-v0.4.0-win64-portable.zip`](https://github.com/clei34866-art/chemmat-studio/releases/download/v0.4.0/ChemMatStudio-v0.4.0-win64-portable.zip)（解压即用，双击 `ChemMatStudio.exe`）
-
----
-
 ## 快速安装、本地启动与源码构建 Windows 安装包
 
 > **源码运行环境要求**：Python `3.12+`（推荐 [`uv`](https://docs.astral.sh/uv/) 包管理器）、Node.js `20+`（如需重新构建前端）。
