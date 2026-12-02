@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChemMat Studio — 化材实验数据处理与论文出图工作台</title>
-<meta name="description" content="一站式化材实验数据处理与纯白底论文出图工作台：万能 XY / XRD / XPS / 接触角 / 电化学 / 光谱，拟合必带误差与残差，零虚构标准数据。">
+<title>ChemMat Studio v0.4 — 化材实验数据处理与论文出图工作台</title>
+<meta name="description" content="一站式化材实验数据处理与纯白底论文出图工作台 v0.4：万能 XY / XRD / XPS / 接触角 / 电化学 / 光谱 / TGA-DSC / SEM，拟合必带 ±σ 误差、选区敏感性与残差图，10 份 Nature Communications 真数据回归，零虚构标准数据。">
 <style>
   :root{
     --bg:#06090c; --bg2:#0a1216; --panel:rgba(16,34,38,.72); --panel2:rgba(10,22,26,.85);
@@ -21,11 +21,11 @@
        color:var(--txt); font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
        line-height:1.65; min-height:100vh;}
   a{color:var(--acc2); text-decoration:none;}
-  .wrap{max-width:1060px; margin:0 auto; padding:0 16px 56px;}
+  .wrap{max-width:1120px; margin:0 auto; padding:0 16px 56px;}
   /* 顶栏 */
   header{position:sticky; top:0; z-index:20; backdrop-filter:blur(10px);
     background:rgba(6,12,14,.78); border-bottom:1px solid var(--line2);}
-  .bar{max-width:1060px; margin:0 auto; padding:12px 16px; display:flex; align-items:center; gap:12px;}
+  .bar{max-width:1120px; margin:0 auto; padding:12px 16px; display:flex; align-items:center; gap:12px;}
   .logo{width:38px; height:38px; border-radius:11px; border:1.5px solid var(--acc);
     display:flex; align-items:center; justify-content:center; color:var(--acc);
     font-weight:800; font-size:19px; background:rgba(45,212,191,.08); position:relative; flex:none;}
@@ -44,9 +44,9 @@
   .kicker::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--acc); box-shadow:0 0 10px var(--acc);}
   h1{font-size:clamp(27px,5.2vw,42px); line-height:1.28; margin:16px 0 14px; font-weight:800; letter-spacing:.5px;}
   h1 .hl{color:var(--acc2);}
-  .hero p{color:var(--muted); font-size:15.5px; max-width:46em;}
+  .hero p{color:var(--muted); font-size:15.5px; max-width:50em;}
   .hero p b{color:var(--txt);}
-  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:24px;}
+  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-top:24px;}
   .stat{background:var(--panel2); border:1px solid var(--line2); border-radius:14px; padding:14px 16px;}
   .stat .k{font-size:12.5px; color:var(--dim); letter-spacing:1px;}
   .stat .v{font-size:23px; font-weight:800; color:var(--acc2); margin-top:3px; font-variant-numeric:tabular-nums;}
@@ -63,34 +63,39 @@
     display:flex; align-items:center; justify-content:center; font-weight:900; font-size:13px; margin-top:1px;}
   /* 分区 */
   section{margin-top:38px;}
-  .sec-head{display:flex; align-items:baseline; gap:12px; margin-bottom:16px;}
+  .sec-head{display:flex; align-items:baseline; gap:12px; margin-bottom:16px; flex-wrap:wrap;}
   .sec-head .no{color:var(--acc); font-weight:800; letter-spacing:2px; font-size:13px;}
   .sec-head h2{font-size:22px; font-weight:800;}
   .sec-head .note{color:var(--dim); font-size:13px;}
   /* 模块卡 */
-  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px;}
-  .card{background:var(--panel); border:1px solid var(--line2); border-radius:var(--radius); padding:20px 20px 16px; position:relative;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(246px,1fr)); gap:14px;}
+  .card{background:var(--panel); border:1px solid var(--line2); border-radius:var(--radius); padding:18px 18px 15px; position:relative; display:flex; flex-direction:column;}
   .card:hover{border-color:var(--line);}
-  .card .top{display:flex; align-items:center; gap:10px;}
+  .card .top{display:flex; align-items:center; gap:8px;}
   .card .num{font-size:12px; font-weight:800; color:#06231f; background:var(--acc); border-radius:7px; padding:2.5px 8px; letter-spacing:1px;}
-  .card h3{font-size:17.5px; font-weight:800;}
+  .card h3{font-size:16.5px; font-weight:800;}
   .pass{margin-left:auto; font-size:11px; font-weight:800; letter-spacing:1.2px; color:var(--green);
     border:1px solid rgba(74,222,128,.45); padding:2.5px 9px; border-radius:999px; background:rgba(74,222,128,.08);}
-  .card .methods{color:var(--muted); font-size:13.5px; margin-top:9px; min-height:3.2em;}
-  .card .err{margin-top:8px; border-top:1px dashed var(--line2); padding-top:11px; display:flex; align-items:baseline; gap:8px;}
-  .card .err .big{font-size:21px; font-weight:800; color:var(--acc2); font-variant-numeric:tabular-nums;}
+  .card .methods{color:var(--muted); font-size:13px; margin-top:9px; flex:1;}
+  .card .err{margin-top:10px; border-top:1px dashed var(--line2); padding-top:10px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;}
+  .card .err .big{font-size:19.5px; font-weight:800; color:var(--acc2); font-variant-numeric:tabular-nums;}
   .card .err .lab{font-size:12px; color:var(--dim);}
   .card .std{font-size:12.5px; color:var(--dim); margin-top:3px;}
-  /* 红线 */
+  /* 科研亮点与红线 */
   .rules{display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:14px;}
   .rule{background:var(--panel2); border:1px solid var(--line2); border-left:3px solid var(--acc);
     border-radius:12px; padding:16px 18px;}
-  .rule h4{font-size:15.5px; margin-bottom:5px;}
+  .rule h4{font-size:15.5px; margin-bottom:5px; color:var(--txt);}
   .rule p{font-size:13.5px; color:var(--muted);}
+  .feat{background:var(--panel); border:1px solid var(--line2); border-radius:14px; padding:16px 18px;}
+  .feat .tag{display:inline-block; font-size:11px; font-weight:800; color:var(--acc); letter-spacing:1px;
+    border:1px solid var(--line); border-radius:999px; padding:2px 9px; margin-bottom:8px; background:rgba(45,212,191,.07);}
+  .feat h4{font-size:15.5px; margin-bottom:5px;}
+  .feat p{font-size:13.5px; color:var(--muted);}
   /* 截图 */
-  .tabs{display:flex; gap:9px; flex-wrap:wrap; margin-bottom:14px;}
+  .tabs{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
   .tab{border:1px solid var(--line2); background:var(--panel2); color:var(--muted); border-radius:999px;
-    padding:8px 16px; font-size:13.5px; cursor:pointer; font-family:inherit;}
+    padding:7px 14px; font-size:13px; cursor:pointer; font-family:inherit;}
   .tab.on{color:#06231f; background:var(--acc); border-color:transparent; font-weight:800;}
   .shot{background:var(--panel); border:1px solid var(--line2); border-radius:var(--radius); padding:14px;}
   .shot img{width:100%; display:block; border-radius:10px; border:1px solid rgba(255,255,255,.06);}
@@ -114,7 +119,7 @@
     <div class="logo">C</div>
     <div>
       <div class="name">ChemMat Studio</div>
-      <div class="sub">化材实验数据处理工作台 · 开源项目</div>
+      <div class="sub">化材实验数据处理工作台 · v0.4 开源版</div>
     </div>
     <div class="sp"></div>
     <a class="ghbtn" href="https://github.com/clei34866-art/chemmat-studio" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
@@ -125,46 +130,48 @@
 
   <!-- Hero -->
   <div class="hero">
-    <div class="kicker">开源科研工具 · FASTAPI + REACT 科学计算工作台</div>
+    <div class="kicker">开源科研工具 · FASTAPI + REACT · V0.4 全阶段收官</div>
     <h1>化材实验数据处理与<br><span class="hl">纯白底论文出图</span>工作台</h1>
-    <p>面向化学与材料科学实验数据：原始文件自动判别、<b>全参数透明可控</b>、拟合必带 <b>±1σ 误差与残差图</b>，
-       一键切换 Nature / Advanced Materials / 中文核心期刊三种纯白底模板出图。不内置任何编造的标准数据——这是这个工具的第一红线。</p>
+    <p>面向化学与材料科学实验数据：原始文件自动判别、<b>全参数透明可控</b>、拟合必带 <b>±1σ 误差、选区敏感性与残差图</b>，
+       内置 <b>多面板论文拼图</b>、<b>中英文双语方法段生成</b>、<b>本地 SQLite 样品库</b> 与 <b>开放插件机制</b>，一键切换 Nature / Advanced Materials / 中文核心期刊纯白底模板出图。不内置任何编造标准数据。</p>
     <div class="stats">
-      <div class="stat"><div class="k">分析模块</div><div class="v">6 <small>大模块</small></div></div>
-      <div class="stat"><div class="k">自动化回归测试</div><div class="v">15 <small>项全过</small></div></div>
-      <div class="stat"><div class="k">XRD 峰位实测误差</div><div class="v">0.0001°</div></div>
-      <div class="stat"><div class="k">出图导出</div><div class="v">300·600 <small>DPI</small></div></div>
+      <div class="stat"><div class="k">分析模块</div><div class="v">8 <small>大模块</small></div></div>
+      <div class="stat"><div class="k">自动化回归测试</div><div class="v">46 <small>项全过</small></div></div>
+      <div class="stat"><div class="k">顶刊发表数据回归</div><div class="v">10 <small>份 Nature Comm.</small></div></div>
+      <div class="stat"><div class="k">出图与便携交付</div><div class="v">300·600 <small>DPI / .exe</small></div></div>
     </div>
     <div class="cta">
-      <a class="btn primary" href="#modules">查看六大模块</a>
-      <a class="btn ghost" href="#quickstart">快速开始</a>
+      <a class="btn primary" href="#modules">查看八大模块</a>
+      <a class="btn ghost" href="#capabilities">科研工作流亮点</a>
+      <a class="btn ghost" href="#shots">实操截图</a>
+      <a class="btn ghost" href="#quickstart">快速开始 / .exe</a>
     </div>
   </div>
 
   <div class="banner">
     <div class="ok">✓</div>
-    <div>[自检状态] 六大模块合成真值回归全部 PASS · 每次拟合同步输出误差与残差 · 零虚构标准峰位与灵敏度因子库</div>
+    <div>[自检状态] 8 大模块合成真值回归 + 10 份 <i>Nature Communications</i>（CC-BY 4.0）真数据基准 + Windows 便携版 <code>ChemMatStudio.exe</code> 实测全通过（46 passed）· 零虚构标准峰位与灵敏度因子库</div>
   </div>
 
   <!-- 模块 -->
   <section id="modules">
-    <div class="sec-head"><span class="no">TAB 01</span><h2>六大模块与实测精度</h2><span class="note">误差均为合成真值自检实测，非宣传数字</span></div>
+    <div class="sec-head"><span class="no">TAB 01</span><h2>八大核心模块与实测精度</h2><span class="note">误差均为合成真值自检实测，非宣传数字</span></div>
     <div class="grid">
       <div class="card">
         <div class="top"><span class="num">01</span><h3>万能 XY</h3><span class="pass">PASS</span></div>
-        <p class="methods">文件类型自动识别、多文件归一化与垂直偏移叠加、区间可选线性拟合。</p>
+        <p class="methods">文件类型自动识别、多文件归一化与垂直偏移叠加、区间可选线性拟合与选区敏感性。</p>
         <div class="err"><span class="big">0.0069%</span><span class="lab">斜率误差（截距 0.1558%）</span></div>
         <div class="std">验收标准 &lt; 2.0%</div>
       </div>
       <div class="card">
         <div class="top"><span class="num">02</span><h3>XRD 衍射</h3><span class="pass">PASS</span></div>
-        <p class="methods">Savitzky-Golay 平滑、AsLS / SNIP / 多项式扣背底、Pseudo-Voigt 多峰拟合与 Scherrer 晶粒尺寸、瀑布图。</p>
-        <div class="err"><span class="big">0.0001°</span><span class="lab">峰位误差（晶粒尺寸 0.338%）</span></div>
-        <div class="std">验收标准 峰位 &lt; 0.05° · 尺寸 &lt; 5.0%</div>
+        <p class="methods">AsLS/SNIP/Poly 扣背底、解析雅可比多峰与 Scherrer、Williamson–Hall + Si 标定、本地 .cif 布拉格叠加、漏峰雷达。</p>
+        <div class="err"><span class="big">0.0001°</span><span class="lab">峰位误差（Scherrer 0.338% · CIF &lt; 0.03°）</span></div>
+        <div class="std">验收标准 峰位 &lt; 0.05° · 尺寸 &lt; 5.0% · W-H D &lt; 6%</div>
       </div>
       <div class="card">
         <div class="top"><span class="num">03</span><h3>XPS 能谱</h3><span class="pass">PASS</span></div>
-        <p class="methods">自动 / 手动荷电校正、Shirley 迭代背底、Pseudo-Voigt 多峰分峰、RSF 可编辑的原子比定量。</p>
+        <p class="methods">自动/手动荷电校正（非 C 1s 自动跳过防误偏）、Shirley 背底、Multi-PV 分峰、可编辑 RSF 原子比、漏峰雷达。</p>
         <div class="err"><span class="big">≤ 0.004 eV</span><span class="lab">峰位误差（原子比 0.00%）</span></div>
         <div class="std">验收标准 校正 &lt; 0.05 eV · 峰位 &lt; 0.08 eV</div>
       </div>
@@ -176,34 +183,83 @@
       </div>
       <div class="card">
         <div class="top"><span class="num">05</span><h3>电化学</h3><span class="pass">PASS</span></div>
-        <p class="methods">CV 氧化还原寻峰积分、GCD 分段比电容、1:1 Nyquist + 多种等效电路 CNLS 拟合、长循环双 Y 轴。</p>
+        <p class="methods">CV 氧化还原寻峰积分、GCD 分段比电容、1:1 Nyquist + 多种等效电路 CNLS 拟合、感抗质检、长循环双 Y 轴。</p>
         <div class="err"><span class="big">0.64%</span><span class="lab">EIS 元件最大误差（GCD 0.62%）</span></div>
         <div class="std">验收标准 EIS &lt; 3.0% · GCD &lt; 1.0%</div>
       </div>
       <div class="card">
         <div class="top"><span class="num">06</span><h3>光谱分析</h3><span class="pass">PASS</span></div>
-        <p class="methods">UV-Vis / FTIR（%T ↔ A、波数反向）/ Raman 扣背底寻峰、UV-Vis Tauc 外推带隙。</p>
+        <p class="methods">UV-Vis / FTIR（%T ↔ A、波数反向）/ Raman 扣背底与漏峰雷达、Tauc 吸收边定位 + 直接/间接对比 + Urbach 尾能 + KM。</p>
         <div class="err"><span class="big">0.0082 eV</span><span class="lab">Tauc 带隙误差</span></div>
         <div class="std">验收标准 带隙 &lt; 0.05 eV · Raman &lt; 2.0 cm⁻¹</div>
+      </div>
+      <div class="card">
+        <div class="top"><span class="num">07</span><h3>热分析 TGA/DSC</h3><span class="pass">PASS</span></div>
+        <p class="methods">TGA/DTG 双 Y 轴失重台阶自动分割与 DTG 多峰 Pseudo-Voigt 拟合；DSC 吸/放热积分热焓 ΔH 与选区敏感性。</p>
+        <div class="err"><span class="big">0.037 °C</span><span class="lab">TGA 主峰误差（总失重 0.086% · DSC ΔH 0.93%）</span></div>
+        <div class="std">验收标准 峰温 &lt; 2.0 °C · 失重 &lt; 1.0% · ΔH &lt; 3.0%</div>
+      </div>
+      <div class="card">
+        <div class="top"><span class="num">08</span><h3>SEM 粒径统计</h3><span class="pass">PASS</span></div>
+        <p class="methods">显式 nm/px 标尺标定（经验默认可改）、Otsu/手动阈值、非侵蚀距离变换分水岭拆分粘连颗粒、对数正态统计拟合。</p>
+        <div class="err"><span class="big">0.07%</span><span class="lab">平均粒径相对误差（55/55 颗粒 100% 检出）</span></div>
+        <div class="std">验收标准 粒径误差 &lt; 5.0%（49.51 nm vs 49.55 nm）</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- v0.4 科研工作流特性 -->
+  <section id="capabilities">
+    <div class="sec-head"><span class="no">TAB 02</span><h2>v0.4 科研工作流与高阶能力</h2><span class="note">面向真实发文场景的可复现工具链</span></div>
+    <div class="rules">
+      <div class="feat">
+        <span class="tag">SENSITIVITY · 双误差</span>
+        <h4>选区敏感性分析与分布带图</h4>
+        <p>扫描拟合窗口与背底参数微扰，同时报告 <code>值 ± σ_fit（拟合）± σ_sel（选区）</code>，TiO₂ Tauc/XRD 等真实数据均在 0.12s 内算完。</p>
+      </div>
+      <div class="feat">
+        <span class="tag">DIAGNOSTICS · 雷达与质检</span>
+        <h4>漏峰雷达（&gt;3σ_MAD）+ 解析雅可比</h4>
+        <p>自动标出残差中漏拟合尖峰并一键补峰，Multi-Pseudo-Voigt 接入解析雅可比提速 ~75×（钙钛矿 XRD 实测 R² 0.512 → 0.982）。</p>
+      </div>
+      <div class="feat">
+        <span class="tag">REPRODUCIBILITY · 配方与批量</span>
+        <h4>配方 JSON + 批量双误差趋势 + SQLite 样品库</h4>
+        <p><code>chemmat-recipe/1.0</code> 完整记录参数、手补峰与 SHA-256 指纹；多样品一键批量出图并存入本地离线 SQLite 样品库。</p>
+      </div>
+      <div class="feat">
+        <span class="tag">PUBLICATION · 拼图与写作</span>
+        <h4>Figure 1(a)-(d) 多面板拼图 + 双语方法段</h4>
+        <p>混排 XRD / UV-Vis / SEM / TGA 导出纯白底 300/600 DPI / SVG / PDF，严格依据真实处理日志生成中英文 Methods，绝不编造仪器型号。</p>
+      </div>
+      <div class="feat">
+        <span class="tag">CRYSTAL &amp; EXPORT · 晶体与兼容</span>
+        <h4>Williamson–Hall + 用户 CIF + Origin TSV</h4>
+        <p>上传 Si/LaB₆ 标样提取仪器展宽、解耦晶粒尺寸与微应变，支持本地 <code>.cif</code> 计算布拉格参考棒；支持 Origin 三行头 TSV 直读。</p>
+      </div>
+      <div class="feat">
+        <span class="tag">OPEN ECOSYSTEM · 插件与免安装</span>
+        <h4>开放 Python 插件 + Windows 便携 .exe</h4>
+        <p>将自定义 <code>.py</code> 放入 <code>plugins/</code> 自动挂载（内置 BET 等温线插件误差 &lt; 1.5%）；支持一键打包免安装 <code>ChemMatStudio.exe</code>。</p>
       </div>
     </div>
   </section>
 
   <!-- 红线 -->
   <section id="rules">
-    <div class="sec-head"><span class="no">TAB 02</span><h2>设计红线</h2><span class="note">写进代码仓库的五条原则</span></div>
+    <div class="sec-head"><span class="no">TAB 03</span><h2>设计红线</h2><span class="note">写进代码仓库的硬性工程约束</span></div>
     <div class="rules">
-      <div class="rule"><h4>零虚构标准数据</h4><p>不内置编造的 XPS 灵敏度因子库、XRD 标准峰位 / PDF 卡片或物性常数；所有默认值（如 C 1s 284.8 eV、Scherrer K = 0.89）显式标注「经验默认值 · 可编辑」。</p></div>
-      <div class="rule"><h4>拟合必带误差与残差</h4><p>一切线性 / 非线性 / 复数阻抗拟合都由协方差矩阵输出 1σ 标准误差，主图下方同步渲染零参考线残差图，R²、RMSE 同步显示。</p></div>
-      <div class="rule"><h4>全参数透明，零黑箱</h4><p>平滑、扣背底、寻峰、图像分割与基线参数全部外露可改，支持完整溯源日志导出——每个数字都能追到来源。</p></div>
-      <div class="rule"><h4>合成真值自检</h4><p>六大模块各配已知真值的合成数据生成器，全量自动化回归验证并实测误差，精度不达标不算完成。</p></div>
-      <div class="rule"><h4>纯白底多模板出图</h4><p>Nature、Advanced Materials、中文核心期刊三套模板一键切换；导出 300 / 600 DPI PNG（四角严格纯白）、SVG、PDF 及带日志的数据文件。</p></div>
+      <div class="rule"><h4>零虚构标准数据</h4><p>不内置编造的 XPS 灵敏度因子库、XRD 标准峰位 / PDF 卡片或物性常数；默认值显式标注「经验默认值 · 可编辑」，CIF 峰位由用户文件现算。</p></div>
+      <div class="rule"><h4>拟合必带误差与残差</h4><p>一切线性 / 非线性 / 复数阻抗 / 热分析拟合都由协方差矩阵输出 1σ 标准误差，主图下方同步渲染零参考线残差图与残差系统性诊断。</p></div>
+      <div class="rule"><h4>全参数透明，零黑箱</h4><p>平滑、扣背底、寻峰、图像分割与基线参数全部外露可改，支持完整溯源日志与配方 JSON 导出——每个数字都能追到来源。</p></div>
+      <div class="rule"><h4>合成真值与顶刊真数据双自检</h4><p>8 大模块各配已知真值合成数据生成器，并纳入 10 份 <i>Nature Communications</i> 发表数据回归测试，实测达标才放行。</p></div>
+      <div class="rule"><h4>纯白底多模板与向量导出</h4><p>Nature、Advanced Materials、中文核心期刊三套模板一键切换；导出 300 / 600 DPI PNG（四角严格纯白）、SVG、PDF 与 Origin TSV。</p></div>
     </div>
   </section>
 
   <!-- 截图 -->
   <section id="shots">
-    <div class="sec-head"><span class="no">TAB 03</span><h2>实操截图</h2><span class="note">本地工作台真实运行界面</span></div>
+    <div class="sec-head"><span class="no">TAB 04</span><h2>实操截图</h2><span class="note">本地工作台真实浏览器实操验收界面（共 13 组）</span></div>
     <div class="tabs" id="tabs"></div>
     <figure class="shot">
       <img id="shotImg" src="screenshots/01-xy.png" alt="模块实操截图">
@@ -213,20 +269,23 @@
 
   <!-- 快速开始 -->
   <section id="quickstart">
-    <div class="sec-head"><span class="no">TAB 04</span><h2>快速开始</h2><span class="note">克隆到本地，一条命令启动</span></div>
-    <div class="code"><span class="c"># 克隆仓库</span>
+    <div class="sec-head"><span class="no">TAB 05</span><h2>快速开始与 Windows 免安装打包</h2><span class="note">支持源码一键运行或构建便携 .exe</span></div>
+    <div class="code"><span class="c"># 1. 克隆仓库并在本地一键启动开发/生产工作台</span>
 git clone https://github.com/clei34866-art/chemmat-studio.git
 cd chemmat-studio
-
-<span class="c"># Windows 一键启动（自动构建前端 + 同步后端环境）</span>
 .\start.ps1
 
-<span class="c"># 浏览器打开 http://127.0.0.1:8000 即可使用全部模块</span></div>
-    <div class="honest"><b>架构诚实说明：</b>科学计算引擎是本地 Python 后端（FastAPI + NumPy / SciPy / OpenCV），无法在纯静态的 GitHub Pages 上运行。本页是项目展示与实测图集，完整工作台请按上方说明在本地启动。</div>
+<span class="c"># 2. 或一键构建 Windows 免安装便携目录（dist\ChemMatStudio\ChemMatStudio.exe）</span>
+.\packaging\build_windows_exe.ps1
+
+<span class="c"># 3. 运行全部 46 项合成真值、顶刊真实数据与打包自动化回归测试</span>
+cd backend
+uv run pytest -v</div>
+    <div class="honest"><b>架构诚实说明：</b>科学计算引擎是本地 Python 后端（FastAPI + NumPy / SciPy / OpenCV / Matplotlib），无法在纯静态的 GitHub Pages 上运行。本页是项目展示与实测图集，完整工作台请按上方说明在本地启动源码或运行打包后的便携 <code>ChemMatStudio.exe</code>。</div>
   </section>
 
   <footer>
-    <span>ChemMat Studio · 化材实验数据处理工作台</span>
+    <span>ChemMat Studio v0.4 · 化材实验数据处理工作台</span>
     <span class="sp"></span>
     <a href="https://github.com/clei34866-art/chemmat-studio" target="_blank" rel="noopener">github.com/clei34866-art/chemmat-studio</a>
     <span>MIT License</span>
@@ -235,12 +294,19 @@ cd chemmat-studio
 
 <script>
   var SHOTS = [
-    {f:"screenshots/01-xy.png",        t:"万能 XY",        c:"线性拟合与残差，斜率误差 0.0069%"},
-    {f:"screenshots/02-xrd.png",       t:"XRD 衍射",       c:"扣背底与 Scherrer 晶粒尺寸，误差 0.338%"},
-    {f:"screenshots/03-xps.png",       t:"XPS 能谱",       c:"荷电校正与 Shirley 分峰，峰位误差 ≤ 0.004 eV"},
-    {f:"screenshots/04-contact-angle.png", t:"接触角",     c:"轮廓拟合与原图叠加标注，90° 误差 ≤ 0.22°"},
-    {f:"screenshots/05-electrochem.png",   t:"电化学",     c:"1:1 Nyquist + CNLS 拟合，EIS 误差 0.64%"},
-    {f:"screenshots/06-spectroscopy.png",  t:"光谱分析",   c:"UV-Vis Tauc 带隙外推，误差 0.0082 eV"}
+    {f:"screenshots/01-xy.png",                    t:"万能 XY",           c:"线性拟合与残差，斜率误差 0.0069%"},
+    {f:"screenshots/stage1-xrd-radar-qc.png",      t:"XRD 漏峰雷达",      c:"残差 >3σ_MAD 自动漏峰提醒 + 解析雅可比一键补峰"},
+    {f:"screenshots/stage4-xrd-wh-cif.png",        t:"XRD W-H & CIF",     c:"Williamson–Hall 晶粒/微应变解耦与用户 .cif 布拉格理论峰叠加"},
+    {f:"screenshots/03-xps.png",                   t:"XPS 能谱",          c:"荷电校正与 Shirley 分峰，峰位误差 ≤ 0.004 eV"},
+    {f:"screenshots/04-contact-angle.png",         t:"接触角",            c:"轮廓拟合与原图叠加标注，90° 误差 ≤ 0.22°"},
+    {f:"screenshots/05-electrochem.png",           t:"电化学",            c:"1:1 Nyquist + CNLS 拟合，EIS 误差 0.64%"},
+    {f:"screenshots/stage1-uvvis-tauc-compare.png",t:"Tauc 直接/间接对比",c:"吸收边自动定位 + 直接/间接并排对比 + Urbach 尾能 + KM 转换"},
+    {f:"screenshots/stage3-tga-dsc-methods.png",   t:"热分析 TGA/DSC",    c:"TGA/DTG 多峰与 DSC 焓变积分 + 一键生成双语方法段"},
+    {f:"screenshots/stage3-sem-particles.png",     t:"SEM 粒径统计",      c:"非侵蚀距离分水岭拆分粘连颗粒，55/55 全检出（误差 0.07%）"},
+    {f:"screenshots/stage2-sensitivity-recipe.png",t:"选区敏感性/配方",   c:"拟合误差 ± 选区敏感性分布带 + chemmat-recipe/1.0 一键导出"},
+    {f:"screenshots/stage2-batch-trend.png",       t:"批量双误差趋势",    c:"同配方批量多样品双误差棒（拟合+选区）线性趋势拟合"},
+    {f:"screenshots/stage3-composer-figure.png",   t:"多面板论文拼图",    c:"XRD + UV-Vis + SEM + TGA 一键排版 Figure 1(a)-(d) 纯白底矢量图"},
+    {f:"screenshots/stage4-plugins-bet.png",       t:"开放插件 BET",      c:"plugins/ 目录动态挂载 BET 等温线分析（250.0 m²/g 误差 < 1.5%）"}
   ];
   var tabs = document.getElementById('tabs'), img = document.getElementById('shotImg'), cap = document.getElementById('shotCap');
   SHOTS.forEach(function(s, i){

@@ -33,7 +33,7 @@ def _get_allowed_origins() -> list[str]:
 app = FastAPI(
     title="ChemMat Studio",
     description="One-stop Chemistry & Materials Science Experimental Data Processing Workbench",
-    version="0.2.0",
+    version="0.4.0",
 )
 
 app.add_middleware(

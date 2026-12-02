@@ -50,9 +50,24 @@ def find_free_local_port(preferred: int = 8000, max_tries: int = 30) -> int:
         return int(s.getsockname()[1])
 
 
+def parse_launcher_options(argv: list[str], env: dict[str, str]) -> tuple[int, bool]:
+    """Parse preferred localhost port and whether to auto-open a browser window."""
+    raw_port = env.get("CHEMMAT_PORT", "8000").strip()
+    try:
+        parsed_port = int(raw_port)
+        preferred_port = parsed_port if 1024 <= parsed_port <= 65535 else 8000
+    except ValueError:
+        preferred_port = 8000
+
+    no_browser_env = env.get("CHEMMAT_NO_BROWSER", "").strip().lower() in {"1", "true", "yes"}
+    open_browser = ("--no-browser" not in argv) and (not no_browser_env)
+    return preferred_port, open_browser
+
+
 def main() -> None:
     paths = resolve_runtime_paths()
-    port = find_free_local_port(8000)
+    preferred_port, open_browser = parse_launcher_options(sys.argv[1:], dict(os.environ))
+    port = find_free_local_port(preferred_port)
 
     os.environ["CHEMMAT_FRONTEND_DIST"] = str(paths["frontend_dist"])
     os.environ["CHEMMAT_LIBRARY_DB"] = str(paths["data_dir"] / "chemmat_library.db")
@@ -74,11 +89,12 @@ def main() -> None:
     print(f"  Press Ctrl+C to stop.")
     print(f"==========================================")
 
-    def _open_browser() -> None:
-        time.sleep(1.5)
-        webbrowser.open(url)
+    if open_browser:
+        def _open_browser() -> None:
+            time.sleep(1.5)
+            webbrowser.open(url)
 
-    threading.Thread(target=_open_browser, daemon=True).start()
+        threading.Thread(target=_open_browser, daemon=True).start()
 
     import uvicorn
     from app.main import app

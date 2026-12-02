@@ -176,3 +176,5 @@ def test_stage4_windows_packaging_launcher_helpers():
     assert paths["plugins_dir"].exists()
     port = mod.find_free_local_port(18900)
     assert 1024 <= port <= 65535
+    assert mod.parse_launcher_options(["--no-browser"], {"CHEMMAT_PORT": "18765"}) == (18765, False)
+    assert mod.parse_launcher_options([], {}) == (8000, True)
