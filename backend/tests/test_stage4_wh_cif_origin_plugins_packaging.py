@@ -178,3 +178,51 @@ def test_stage4_windows_packaging_launcher_helpers():
     assert 1024 <= port <= 65535
     assert mod.parse_launcher_options(["--no-browser"], {"CHEMMAT_PORT": "18765"}) == (18765, False)
     assert mod.parse_launcher_options([], {}) == (8000, True)
+
+
+def test_stage4_windows_installer_helpers(tmp_path: Path):
+    import zipfile
+    import pytest
+
+    installer_path = Path(__file__).resolve().parents[2] / "packaging" / "installer_gui.py"
+    assert installer_path.exists()
+    spec = importlib.util.spec_from_file_location("chemmat_installer", str(installer_path))
+    assert spec is not None and spec.loader is not None
+    inst = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(inst)
+
+    opts = inst.parse_installer_args(["--silent", "--install-dir", str(tmp_path / "app"), "--no-shortcuts", "--no-register", "--no-launch"])
+    assert opts["silent"] is True
+    assert opts["create_shortcuts"] is False
+    assert opts["register_uninstall"] is False
+    assert opts["launch_after"] is False
+    assert opts["install_dir"] == tmp_path / "app"
+
+    # Build a synthetic portable zip and verify prefix stripping, uninstaller generation & data preservation
+    good_zip = tmp_path / "good.zip"
+    with zipfile.ZipFile(good_zip, "w") as zf:
+        zf.writestr("ChemMatStudio/ChemMatStudio.exe", b"MZ-dummy-exe")
+        zf.writestr("ChemMatStudio/_internal/mod.txt", b"ok")
+        zf.writestr("ChemMatStudio/plugins/example_bet_isotherm.py", b"# bet plugin")
+        zf.writestr("ChemMatStudio/data/chemmat_library.db", b"should-not-overwrite")
+
+    target_dir = tmp_path / "target_install"
+    existing_db = target_dir / "data" / "chemmat_library.db"
+    existing_db.parent.mkdir(parents=True, exist_ok=True)
+    existing_db.write_bytes(b"real-user-db")
+
+    exe_out = inst.extract_portable_zip(good_zip, target_dir)
+    assert exe_out == (target_dir / "ChemMatStudio.exe").resolve()
+    assert exe_out.read_bytes() == b"MZ-dummy-exe"
+    assert (target_dir / "_internal" / "mod.txt").read_bytes() == b"ok"
+    assert (target_dir / "plugins" / "example_bet_isotherm.py").exists()
+    assert (target_dir / "Uninstall-ChemMatStudio.ps1").exists()
+    assert (target_dir / "卸载 ChemMat Studio.bat").exists()
+    assert existing_db.read_bytes() == b"real-user-db"
+
+    # Reject unsafe zip path traversal
+    bad_zip = tmp_path / "bad.zip"
+    with zipfile.ZipFile(bad_zip, "w") as zf:
+        zf.writestr("../../evil.txt", b"bad")
+    with pytest.raises(ValueError, match="Unsafe archive member path"):
+        inst.extract_portable_zip(bad_zip, tmp_path / "bad_target")

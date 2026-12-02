@@ -10,7 +10,7 @@
 2. **拟合必带误差与残差图**：一切线性 / 非线性 / 复数阻抗 / 热分析拟合均通过协方差矩阵输出 **1-σ 标准误差（`± SE`）**，并在主图下方同步渲染零参考线残差图（$R^2$、RMSE 同步显示）。
 3. **双误差汇报（选区敏感性）**：核心模块自动在可行拟合区间与基线参数周围进行微扰扫描，并排报告 **拟合不确定度 + 选区敏感性**（`值 ± σ_fit（拟合）± σ_sel（选区）`），附带区间抖动条形图。
 4. **全参数透明可控（零黑箱）**：平滑、扣背底（AsLS / SNIP / 多项式 / Rubberband / Shirley）、寻峰、图像分割与基线检测参数全部在右侧面板外露可改，支持完整溯源日志与 `chemmat-recipe/1.0` 配方 JSON 导出复现。
-5. **合成真值与顶刊真数据双自检**：八大模块及示例插件均配备已知真值合成数据生成器，并纳入 **10 份 *Nature Communications*（2024–2025, CC-BY 4.0）Source Data** 实测回归（共 `46 passed` 自动化测试）。
+5. **合成真值与顶刊真数据双自检**：八大模块及示例插件均配备已知真值合成数据生成器，并纳入 **10 份 *Nature Communications*（2024–2025, CC-BY 4.0）Source Data** 实测回归（共 `47 passed` 自动化测试）。
 6. **纯白底多期刊模板与科研工作流导出**：一键切换 **Nature**、**Advanced Materials**、**中文核心期刊**，导出 **300/600 DPI PNG**（四角严格纯白 `(255, 255, 255)`）、**SVG**、**PDF**、**Origin 三行科学表头 TSV**、**Excel 数据+日志**、**多面板 `Figure 1(a)-(d)` 论文拼图** 与 **中英文双语方法段**。
 
 ---
@@ -41,9 +41,18 @@
 
 ---
 
-## 快速安装、本地启动与 Windows 免安装 `.exe`
+## Windows 安装包直接下载（免 Python / Node 环境）
 
-> **环境要求**：Python `3.12+`（推荐 [`uv`](https://docs.astral.sh/uv/) 包管理器）、Node.js `20+`（如需重新构建前端）。
+前往 [GitHub Releases v0.4.0](https://github.com/clei34866-art/chemmat-studio/releases/tag/v0.4.0) 获取 Windows 64 位已打包发行版：
+
+- **图形化安装向导（推荐，免管理员权限）**：[`ChemMatStudio-v0.4.0-win64-setup.exe`](https://github.com/clei34866-art/chemmat-studio/releases/download/v0.4.0/ChemMatStudio-v0.4.0-win64-setup.exe)（支持选择目录、创建桌面/开始菜单快捷方式、「设置 → 应用」标准卸载与静默参数 `--silent`）
+- **免安装绿色压缩包**：[`ChemMatStudio-v0.4.0-win64-portable.zip`](https://github.com/clei34866-art/chemmat-studio/releases/download/v0.4.0/ChemMatStudio-v0.4.0-win64-portable.zip)（解压即用，双击 `ChemMatStudio.exe`）
+
+---
+
+## 快速安装、本地启动与源码构建 Windows 安装包
+
+> **源码运行环境要求**：Python `3.12+`（推荐 [`uv`](https://docs.astral.sh/uv/) 包管理器）、Node.js `20+`（如需重新构建前端）。
 
 ### 1. 一键启动源码工作台（Windows PowerShell）
 
@@ -53,16 +62,15 @@
 
 脚本将自动检查并构建前端生产包（如缺失）、同步后端 `uv` 虚拟环境、打开浏览器访问 `http://127.0.0.1:8000`。
 
-### 2. 构建 Windows 免安装便携版 `.exe`
+### 2. 构建 Windows 安装包与便携版（`setup.exe` + `portable.zip`）
 
 ```powershell
 .\packaging\build_windows_exe.ps1
 ```
 
-构建完成后会在 `dist\ChemMatStudio\` 生成完整便携目录（详情见 [`packaging/README.md`](packaging/README.md)）：
-- `ChemMatStudio.exe`：双击自动寻找空闲本机端口（默认 `127.0.0.1:8000`，支持 `CHEMMAT_PORT` / `--no-browser`）启动服务并打开浏览器；
-- `data\`：本地 SQLite 样品库存储目录，纯离线运行；
-- `plugins\`：开放插件目录，放入自定义 `.py` 文件即自动挂载。
+构建完成后会在 `dist\` 生成全部安装包产物（详情见 [`packaging/README.md`](packaging/README.md)）：
+- `ChemMatStudio-v0.4.0-win64-setup.exe`：单文件图形化安装包（内嵌完整便携包与卸载器）；
+- `ChemMatStudio-v0.4.0-win64-portable.zip` 与 `dist\ChemMatStudio\ChemMatStudio.exe`：免安装绿色版，自动寻找空闲本机端口（默认 `127.0.0.1:8000`，支持 `CHEMMAT_PORT` / `--no-browser`）并开放本地 `data\` 与 `plugins\` 目录。
 
 ### 3. 手动启动与运行全量回归测试
 
@@ -73,7 +81,7 @@ npm install
 npm run build
 cd ..
 
-# 2. 同步后端依赖并运行全量精度、真数据与打包测试（46 passed）
+# 2. 同步后端依赖并运行全量精度、真数据与打包测试（47 passed）
 cd backend
 uv sync --dev
 uv run pytest -v

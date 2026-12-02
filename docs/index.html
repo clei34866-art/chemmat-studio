@@ -136,21 +136,21 @@
        内置 <b>多面板论文拼图</b>、<b>中英文双语方法段生成</b>、<b>本地 SQLite 样品库</b> 与 <b>开放插件机制</b>，一键切换 Nature / Advanced Materials / 中文核心期刊纯白底模板出图。不内置任何编造标准数据。</p>
     <div class="stats">
       <div class="stat"><div class="k">分析模块</div><div class="v">8 <small>大模块</small></div></div>
-      <div class="stat"><div class="k">自动化回归测试</div><div class="v">46 <small>项全过</small></div></div>
+      <div class="stat"><div class="k">自动化回归测试</div><div class="v">47 <small>项全过</small></div></div>
       <div class="stat"><div class="k">顶刊发表数据回归</div><div class="v">10 <small>份 Nature Comm.</small></div></div>
-      <div class="stat"><div class="k">出图与便携交付</div><div class="v">300·600 <small>DPI / .exe</small></div></div>
+      <div class="stat"><div class="k">出图与桌面交付</div><div class="v">300·600 <small>DPI / .exe</small></div></div>
     </div>
     <div class="cta">
-      <a class="btn primary" href="#modules">查看八大模块</a>
-      <a class="btn ghost" href="#capabilities">科研工作流亮点</a>
+      <a class="btn primary" href="https://github.com/clei34866-art/chemmat-studio/releases/download/v0.4.0/ChemMatStudio-v0.4.0-win64-setup.exe" target="_blank" rel="noopener">下载 Windows 安装包 (.exe)</a>
+      <a class="btn ghost" href="https://github.com/clei34866-art/chemmat-studio/releases/download/v0.4.0/ChemMatStudio-v0.4.0-win64-portable.zip" target="_blank" rel="noopener">绿色免安装版 (.zip)</a>
+      <a class="btn ghost" href="#modules">八大模块与精度</a>
       <a class="btn ghost" href="#shots">实操截图</a>
-      <a class="btn ghost" href="#quickstart">快速开始 / .exe</a>
     </div>
   </div>
 
   <div class="banner">
     <div class="ok">✓</div>
-    <div>[自检状态] 8 大模块合成真值回归 + 10 份 <i>Nature Communications</i>（CC-BY 4.0）真数据基准 + Windows 便携版 <code>ChemMatStudio.exe</code> 实测全通过（46 passed）· 零虚构标准峰位与灵敏度因子库</div>
+    <div>[自检状态] 8 大模块合成真值回归 + 10 份 <i>Nature Communications</i>（CC-BY 4.0）真数据基准 + Windows 安装向导与便携版实测全通过（47 passed）· 零虚构标准峰位与灵敏度因子库</div>
   </div>
 
   <!-- 模块 -->
@@ -269,19 +269,24 @@
 
   <!-- 快速开始 -->
   <section id="quickstart">
-    <div class="sec-head"><span class="no">TAB 05</span><h2>快速开始与 Windows 免安装打包</h2><span class="note">支持源码一键运行或构建便携 .exe</span></div>
-    <div class="code"><span class="c"># 1. 克隆仓库并在本地一键启动开发/生产工作台</span>
+    <div class="sec-head"><span class="no">TAB 05</span><h2>下载安装包与快速开始</h2><span class="note">支持一键安装包、绿色压缩包或源码启动</span></div>
+    <div class="cta" style="margin-top:0; margin-bottom:16px;">
+      <a class="btn primary" href="https://github.com/clei34866-art/chemmat-studio/releases/download/v0.4.0/ChemMatStudio-v0.4.0-win64-setup.exe" target="_blank" rel="noopener">下载图形化安装包 (ChemMatStudio-v0.4.0-win64-setup.exe)</a>
+      <a class="btn ghost" href="https://github.com/clei34866-art/chemmat-studio/releases/download/v0.4.0/ChemMatStudio-v0.4.0-win64-portable.zip" target="_blank" rel="noopener">下载绿色压缩包 (.zip)</a>
+      <a class="btn ghost" href="https://github.com/clei34866-art/chemmat-studio/releases/tag/v0.4.0" target="_blank" rel="noopener">Release v0.4.0 校验清单 ↗</a>
+    </div>
+    <div class="code"><span class="c"># 1. 或克隆仓库并在本地一键启动开发/生产工作台</span>
 git clone https://github.com/clei34866-art/chemmat-studio.git
 cd chemmat-studio
 .\start.ps1
 
-<span class="c"># 2. 或一键构建 Windows 免安装便携目录（dist\ChemMatStudio\ChemMatStudio.exe）</span>
+<span class="c"># 2. 从源码构建 Windows 安装向导与便携包（dist\ChemMatStudio-v0.4.0-win64-setup.exe + portable.zip）</span>
 .\packaging\build_windows_exe.ps1
 
-<span class="c"># 3. 运行全部 46 项合成真值、顶刊真实数据与打包自动化回归测试</span>
+<span class="c"># 3. 运行全部 47 项合成真值、顶刊真实数据与打包自动化回归测试</span>
 cd backend
 uv run pytest -v</div>
-    <div class="honest"><b>架构诚实说明：</b>科学计算引擎是本地 Python 后端（FastAPI + NumPy / SciPy / OpenCV / Matplotlib），无法在纯静态的 GitHub Pages 上运行。本页是项目展示与实测图集，完整工作台请按上方说明在本地启动源码或运行打包后的便携 <code>ChemMatStudio.exe</code>。</div>
+    <div class="honest"><b>架构诚实说明：</b>科学计算引擎是本地 Python 后端（FastAPI + NumPy / SciPy / OpenCV / Matplotlib），无法在纯静态的 GitHub Pages 上运行。本页是项目展示与安装包分发入口，完整工作台请下载上方 Windows 安装包，或按说明在本地启动源码。</div>
   </section>
 
   <footer>

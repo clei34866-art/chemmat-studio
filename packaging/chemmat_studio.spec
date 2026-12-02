@@ -8,6 +8,7 @@ ROOT = Path(SPECPATH).parent
 sys.path.insert(0, str(ROOT / "backend"))
 FRONTEND_DIST = ROOT / "frontend" / "dist"
 BACKEND_APP = ROOT / "backend" / "app"
+ICON_FILE = ROOT / "packaging" / "chemmat.ico"
 
 a = Analysis(
     [str(ROOT / "packaging" / "launcher.py")],
@@ -66,6 +67,7 @@ exe = EXE(
     strip=False,
     upx=False,
     console=True,
+    icon=str(ICON_FILE),
 )
 
 coll = COLLECT(
