@@ -14,6 +14,8 @@ export interface SeriesData {
   y: number[];
   z?: number[] | null;
   y2?: number[] | null;
+  y_err?: number[] | null;
+  y_err_secondary?: number[] | null;
   kind: "raw" | "processed" | "baseline" | "fit" | "component" | "reference";
   line_style: "solid" | "dashed" | "dotted";
   show_markers: boolean;
@@ -105,6 +107,32 @@ export interface TaucComparisonPanel {
   warnings: QualityWarning[];
 }
 
+export interface SensitivityTrial {
+  label: string;
+  value: number;
+  fit_se: number;
+  r_squared: number;
+  params: Record<string, unknown>;
+}
+
+export interface SensitivityAnalysis {
+  metric_name: string;
+  metric_label: string;
+  unit: string;
+  nominal_value: number;
+  fit_se: number;
+  selection_se: number;
+  combined_se: number;
+  median_value: number;
+  iqr_range: [number, number];
+  min_value: number;
+  max_value: number;
+  n_trials: number;
+  report_text: string;
+  sweep_description: string;
+  trials: SensitivityTrial[];
+}
+
 export interface ModuleProcessResponse {
   module: ModuleName;
   sub_type?: string | null;
@@ -128,6 +156,91 @@ export interface ModuleProcessResponse {
   missed_peaks?: MissedPeakCandidate[];
   comparison_panels?: TaucComparisonPanel[];
   urbach_energy?: UrbachResult | null;
+  sensitivity?: SensitivityAnalysis | null;
+}
+
+export interface RecipeDocument {
+  schema_version: string;
+  name: string;
+  created_at: string;
+  module: ModuleName;
+  sub_type?: string | null;
+  journal_style: JournalStyle;
+  params: Record<string, unknown>;
+  input_files: { filename: string; sha256: string }[];
+  summary_snapshot: Record<string, unknown>;
+}
+
+export interface BatchPointResult {
+  filename: string;
+  sample_label: string;
+  x_value: number;
+  y_value: number;
+  fit_se: number;
+  selection_se: number;
+  combined_se: number;
+  r_squared: number;
+  warning_count: number;
+  sensitivity_report?: string | null;
+  status: "ok" | "error";
+  error_message?: string | null;
+}
+
+export interface BatchTrendResponse {
+  module: ModuleName;
+  metric_key: string;
+  metric_label: string;
+  metric_unit: string;
+  x_axis_label: string;
+  recipe_params: Record<string, unknown>;
+  points: BatchPointResult[];
+  trend_figure: ModuleProcessResponse;
+}
+
+export interface SampleFileRecord {
+  id: number;
+  sample_id: number;
+  filename: string;
+  sha256: string;
+  module: string;
+  sub_type?: string | null;
+  size_bytes: number;
+  uploaded_at: string;
+}
+
+export interface AnalysisRunRecord {
+  id: number;
+  sample_id: number;
+  file_id?: number | null;
+  module: string;
+  sub_type?: string | null;
+  recipe: Record<string, unknown>;
+  primary_metric_name: string;
+  primary_metric_value?: number | null;
+  fit_se?: number | null;
+  selection_se?: number | null;
+  r_squared?: number | null;
+  sensitivity_report: string;
+  warning_count: number;
+  created_at: string;
+}
+
+export interface SampleDetail {
+  id: number;
+  code: string;
+  name: string;
+  formula: string;
+  doping_value?: number | null;
+  doping_unit: string;
+  calcination_temp_c?: number | null;
+  variable_name: string;
+  variable_value?: number | null;
+  synthesis_notes: string;
+  tags: string[];
+  created_at: string;
+  updated_at: string;
+  files: SampleFileRecord[];
+  runs: AnalysisRunRecord[];
 }
 
 export interface DetectResponse {

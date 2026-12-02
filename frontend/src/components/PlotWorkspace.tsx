@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import type { JournalStyle, ModuleProcessResponse } from "../types";
 import { EmpiricalBadge } from "./EmpiricalBadge";
-import { MainPlotlyChart, MiniTaucChart, ResidualPlotChart } from "./PlotlyChart";
+import { MainPlotlyChart, MiniTaucChart, ResidualPlotChart, SensitivityStripChart } from "./PlotlyChart";
 
 interface PlotWorkspaceProps {
   result: ModuleProcessResponse | null;
@@ -59,6 +59,7 @@ export const PlotWorkspace: React.FC<PlotWorkspaceProps> = ({
   const missedPeaks = result.missed_peaks || [];
   const comparisonPanels = result.comparison_panels || [];
   const urbach = result.urbach_energy || null;
+  const sensitivity = result.sensitivity || null;
   const hasSeriousWarning = qWarnings.some((w) => w.severity === "warning" || w.severity === "error");
 
   return (
@@ -226,6 +227,63 @@ export const PlotWorkspace: React.FC<PlotWorkspaceProps> = ({
           </div>
         )}
       </div>
+
+      {/* Selection Sensitivity Analysis Card (Stage 2 P1 核心卖点：量化人为选区误差) */}
+      {sensitivity && (
+        <div className="rounded-lg border border-[#BFDBFE] bg-white p-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded bg-[#EFF6FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#1D4ED8]">
+                  选区敏感性分析
+                </span>
+                <h3 className="text-xs font-semibold text-[#0F172A]">
+                  {sensitivity.metric_label} — 拟合误差 vs 人为选区误差量化
+                </h3>
+              </div>
+              <p className="mt-0.5 text-[11px] text-[#64748B]">{sensitivity.sweep_description}</p>
+            </div>
+            <div className="font-mono-num rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-semibold text-[#1E3A8A]">
+              {sensitivity.report_text}
+            </div>
+          </div>
+
+          <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
+            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5">
+              <div className="text-[10px] text-[#64748B]">合成总误差 (±1σ_total)</div>
+              <div className="font-mono-num font-semibold text-[#0F172A]">
+                ± {sensitivity.combined_se} {sensitivity.unit}
+              </div>
+            </div>
+            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5">
+              <div className="text-[10px] text-[#64748B]">选区 / 拟合误差比</div>
+              <div className="font-mono-num font-semibold text-[#1D4ED8]">
+                {sensitivity.fit_se > 1e-9
+                  ? `${(sensitivity.selection_se / sensitivity.fit_se).toFixed(2)}×`
+                  : sensitivity.selection_se > 0
+                    ? "选区主导"
+                    : "0.00×"}
+              </div>
+            </div>
+            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5">
+              <div className="text-[10px] text-[#64748B]">四分位区间 (IQR)</div>
+              <div className="font-mono-num font-semibold text-[#0F172A]">
+                {sensitivity.iqr_range[0]} – {sensitivity.iqr_range[1]} {sensitivity.unit}
+              </div>
+            </div>
+            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5">
+              <div className="text-[10px] text-[#64748B]">可行选区样本数</div>
+              <div className="font-mono-num font-semibold text-[#0F172A]">
+                N = {sensitivity.n_trials}（范围 {sensitivity.min_value}–{sensitivity.max_value}）
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-2 rounded border border-[#E2E8F0] bg-white p-1">
+            <SensitivityStripChart sensitivity={sensitivity} journalStyle={journalStyle} />
+          </div>
+        </div>
+      )}
 
       {/* UV-Vis Direct vs Indirect Transition Side-by-Side Comparison + Urbach Energy (P1 跃迁类型并排) */}
       {comparisonPanels.length >= 2 && (

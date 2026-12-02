@@ -122,7 +122,7 @@ async def process_module(
             allowed = {
                 "x_col", "y_col", "normalize", "y_offset_step", "enable_linear_fit",
                 "fit_xmin", "fit_xmax", "fit_series_index", "x_label_override",
-                "y_label_override", "skip_rows", "delimiter",
+                "y_label_override", "enable_sensitivity", "skip_rows", "delimiter",
             }
             return process_xy(file_pairs, **{k: v for k, v in params.items() if k in allowed}, ground_truth=gt)
 
@@ -133,7 +133,7 @@ async def process_module(
                 "stack_offset_pct", "prominence_pct", "min_distance_deg", "max_peaks",
                 "max_annotations", "extra_peak_positions", "excluded_peak_positions",
                 "wavelength_angstrom", "k_factor", "instrumental_fwhm_deg", "instrumental_method",
-                "skip_rows",
+                "enable_sensitivity", "skip_rows",
             }
             return process_xrd(file_pairs, **{k: v for k, v in params.items() if k in allowed}, ground_truth=gt)
 
@@ -143,7 +143,7 @@ async def process_module(
                 "charge_search_max", "bg_method", "bg_emin", "bg_emax", "shirley_tol",
                 "shirley_max_iter", "n_peaks", "peak_specs", "extra_peak_positions",
                 "max_annotations", "fwhm_min", "fwhm_max", "eta_fixed", "rsf_entries",
-                "skip_rows",
+                "enable_sensitivity", "skip_rows",
             }
             return process_xps(file_pairs, **{k: v for k, v in params.items() if k in allowed}, ground_truth=gt)
 
@@ -164,7 +164,7 @@ async def process_module(
             allowed = {
                 "sub_type", "active_mass_mg", "current_ma", "scan_rate_mv_s",
                 "potential_window_v", "cv_prominence_pct", "circuit_model",
-                "initial_params", "bounds_override", "skip_rows",
+                "initial_params", "bounds_override", "enable_sensitivity", "skip_rows",
             }
             return process_electrochem(file_pairs, **{k: v for k, v in params.items() if k in allowed}, ground_truth=gt)
 
@@ -174,7 +174,8 @@ async def process_module(
                 "baseline_method", "baseline_lam", "baseline_p", "poly_degree",
                 "prominence_pct", "min_distance", "max_annotations", "extra_peak_positions",
                 "ftir_mode", "enable_tauc", "tauc_gamma", "compare_transitions",
-                "path_length_cm", "kubelka_munk", "tauc_emin", "tauc_emax", "skip_rows",
+                "path_length_cm", "kubelka_munk", "tauc_emin", "tauc_emax",
+                "enable_sensitivity", "skip_rows",
             }
             return process_spectroscopy(file_pairs, **{k: v for k, v in params.items() if k in allowed}, ground_truth=gt)
 

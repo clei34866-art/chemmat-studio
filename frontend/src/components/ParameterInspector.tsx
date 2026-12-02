@@ -818,6 +818,24 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
             )}
           </>
         )}
+        {module !== "contact_angle" && (
+          <div className="rounded border border-[#BFDBFE] bg-[#EFF6FF]/60 p-2.5">
+            <label className="flex items-start gap-2 text-[11px] font-medium text-[#1E3A8A]">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={bool("enable_sensitivity", true)}
+                onChange={(e) => set("enable_sensitivity", e.target.checked)}
+              />
+              <span>
+                启用选区敏感性分析
+                <span className="block text-[10px] font-normal text-[#475569]">
+                  自动扫描可行拟合窗口与背底参数，分别报告拟合误差与选区误差
+                </span>
+              </span>
+            </label>
+          </div>
+        )}
       </div>
 
       <div className="border-t border-[#E2E8F0] p-3">

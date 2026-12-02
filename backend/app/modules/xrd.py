@@ -14,6 +14,7 @@ from app.core.diagnostics import (
 )
 from app.core.fitting import make_multi_pv_model_and_jac, nlls_fit_with_errors, pseudo_voigt
 from app.core.parser import parse_tabular_bytes
+from app.core.sensitivity import sweep_xrd_baseline_sensitivity
 from app.schemas.models import (
     FitParameter,
     FitReport,
@@ -61,6 +62,7 @@ def process_xrd(
     k_factor: float = 0.89,
     instrumental_fwhm_deg: float = 0.0,
     instrumental_method: str = "gaussian",
+    enable_sensitivity: bool = True,
     skip_rows: int | None = None,
     ground_truth: dict[str, Any] | None = None,
 ) -> ModuleProcessResponse:
@@ -429,6 +431,23 @@ def process_xrd(
             "crystallite_size_rel_error_pct": round(d_rel_err * 100.0, 3),
         }
 
+    # Selection sensitivity sweep around strongest fitted peak across feasible baselines
+    sensitivity = None
+    if enable_sensitivity and table_rows and primary_raw is not None:
+        best_j = max(range(len(table_rows)), key=lambda idx_j: float(table_rows[idx_j]["I/I0 (%)"]))
+        sensitivity = sweep_xrd_baseline_sensitivity(
+            primary_x,
+            primary_raw,
+            peak_center=fitted_centers[best_j],
+            peak_fwhm_init=fitted_fwhms[best_j],
+            nominal_size_nm=d_values[best_j],
+            nominal_size_se=fitted_d_ses[best_j],
+            wavelength_angstrom=wavelength_angstrom,
+            k_factor=k_factor,
+            instrumental_fwhm_deg=instrumental_fwhm_deg,
+            instrumental_method=instrumental_method,
+        )
+
     return ModuleProcessResponse(
         module="xrd",
         sub_type=mode_low,
@@ -469,4 +488,5 @@ def process_xrd(
         warnings=[f"{w.title}: {w.message}" for w in q_warnings],
         quality_warnings=q_warnings,
         missed_peaks=missed,
+        sensitivity=sensitivity,
     )

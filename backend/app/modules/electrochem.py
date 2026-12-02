@@ -7,6 +7,7 @@ from scipy.signal import find_peaks
 from app.core.diagnostics import detect_residual_systematics
 from app.core.fitting import cnls_fit_with_errors, linear_fit_with_errors, nlls_fit_with_errors, pseudo_voigt
 from app.core.parser import parse_tabular_bytes
+from app.core.sensitivity import sweep_eis_sensitivity
 from app.schemas.models import (
     FitParameter,
     FitReport,
@@ -45,6 +46,7 @@ def _process_eis(
     circuit_model: str = "R(Q(RW))",
     initial_params: dict[str, float] | None = None,
     bounds_override: dict[str, list[float]] | None = None,
+    enable_sensitivity: bool = True,
     skip_rows: int | None = None,
     ground_truth: dict[str, Any] | None = None,
 ) -> ModuleProcessResponse:
@@ -184,6 +186,25 @@ def _process_eis(
     if sys_re is not None and r2 < 0.995:
         q_warnings.append(sys_re)
 
+    sensitivity = None
+    if enable_sensitivity:
+        elem_names = [e[0] for e in elem_defs]
+        target_name = "Rct" if "Rct" in elem_names else ("R2" if "R2" in elem_names else elem_names[-1])
+        t_idx = elem_names.index(target_name)
+        sensitivity = sweep_eis_sensitivity(
+            freq,
+            z_re,
+            z_im,
+            circuit_model=circuit_model,
+            circuit_eval_fn=_circuit_eval,
+            nominal_popt=popt,
+            bounds=(lb, ub),
+            rct_index=t_idx,
+            rct_label=target_name,
+            nominal_rct=float(popt[t_idx]),
+            nominal_rct_se=float(perr[t_idx]),
+        )
+
     return ModuleProcessResponse(
         module="electrochem",
         sub_type="eis",
@@ -224,6 +245,7 @@ def _process_eis(
         ground_truth_comparison=gt_comp,
         warnings=[f"{w.title}: {w.message}" for w in q_warnings],
         quality_warnings=q_warnings,
+        sensitivity=sensitivity,
     )
 
 
@@ -547,6 +569,7 @@ def process_electrochem(
     circuit_model: str = "R(Q(RW))",
     initial_params: dict[str, float] | None = None,
     bounds_override: dict[str, list[float]] | None = None,
+    enable_sensitivity: bool = True,
     skip_rows: int | None = None,
     ground_truth: dict[str, Any] | None = None,
 ) -> ModuleProcessResponse:
@@ -560,6 +583,7 @@ def process_electrochem(
             circuit_model=circuit_model,
             initial_params=initial_params,
             bounds_override=bounds_override,
+            enable_sensitivity=enable_sensitivity,
             skip_rows=skip_rows,
             ground_truth=ground_truth,
         )

@@ -189,12 +189,39 @@ def render_publication_figure(
                 if journal_style == "chinese_core" and ls == "-":
                     ls = cfg["line_styles"][proc_idx % len(cfg["line_styles"])]
                 marker = "o" if s.show_markers else None
-                target_ax.plot(
-                    s.x, s.y,
-                    color=c, lw=cfg["lw"], linestyle=ls,
-                    marker=marker, markersize=3.8 if marker else 0,
-                    label=s.name,
-                )
+                if s.y_err and len(s.y_err) == len(s.y):
+                    target_ax.errorbar(
+                        s.x,
+                        s.y,
+                        yerr=s.y_err,
+                        color=c,
+                        lw=cfg["lw"],
+                        linestyle=ls,
+                        marker=marker or "o",
+                        markersize=4.5,
+                        capsize=3.5,
+                        elinewidth=1.1,
+                        label=s.name,
+                    )
+                    if s.y_err_secondary and len(s.y_err_secondary) == len(s.y):
+                        target_ax.errorbar(
+                            s.x,
+                            s.y,
+                            yerr=s.y_err_secondary,
+                            fmt="none",
+                            ecolor="#DC2626" if journal_style != "chinese_core" else "#333333",
+                            elinewidth=1.8,
+                            capsize=2.0,
+                            alpha=0.85,
+                            label="±拟合误差 (1σ)",
+                        )
+                else:
+                    target_ax.plot(
+                        s.x, s.y,
+                        color=c, lw=cfg["lw"], linestyle=ls,
+                        marker=marker, markersize=3.8 if marker else 0,
+                        label=s.name,
+                    )
                 proc_idx += 1
 
         for ann in resp.annotations[:18]:

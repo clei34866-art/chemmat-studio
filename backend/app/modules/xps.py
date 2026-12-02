@@ -14,6 +14,7 @@ from app.core.diagnostics import (
 )
 from app.core.fitting import make_multi_pv_model_and_jac, nlls_fit_with_errors, pseudo_voigt
 from app.core.parser import parse_tabular_bytes
+from app.core.sensitivity import sweep_xps_sensitivity
 from app.schemas.models import (
     FitParameter,
     FitReport,
@@ -109,6 +110,7 @@ def process_xps(
     fwhm_max: float = 3.5,
     eta_fixed: float | None = None,
     rsf_entries: list[dict[str, Any]] | None = None,
+    enable_sensitivity: bool = True,
     skip_rows: int | None = None,
     ground_truth: dict[str, Any] | None = None,
 ) -> ModuleProcessResponse:
@@ -442,6 +444,21 @@ def process_xps(
     if ann_warn is not None:
         q_warnings.append(ann_warn)
 
+    sensitivity = None
+    if enable_sensitivity and comps:
+        dom_comp = max(comps, key=lambda item: float(item["area"]))
+        sensitivity = sweep_xps_sensitivity(
+            be_roi,
+            y_roi,
+            primary_center=float(dom_comp["center"]),
+            primary_fwhm=float(dom_comp["fwhm"]),
+            nominal_be=float(dom_comp["center"]),
+            nominal_be_se=float(dom_comp["center_se"]),
+            fwhm_min=fwhm_min,
+            fwhm_max=fwhm_max,
+            eta_fixed=eta_fixed,
+        )
+
     return ModuleProcessResponse(
         module="xps",
         sub_type="narrow_scan",
@@ -478,4 +495,5 @@ def process_xps(
         warnings=[f"{w.title}: {w.message}" for w in q_warnings],
         quality_warnings=q_warnings,
         missed_peaks=missed,
+        sensitivity=sensitivity,
     )

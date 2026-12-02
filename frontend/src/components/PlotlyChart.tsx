@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import type * as Plotly from "plotly.js";
 import PlotlyRuntime from "plotly.js-dist-min";
-import type { JournalStyle, ModuleProcessResponse, ResidualData, TaucComparisonPanel } from "../types";
+import type { JournalStyle, ModuleProcessResponse, ResidualData, SensitivityAnalysis, TaucComparisonPanel } from "../types";
 
 const JOURNAL_THEME: Record<
   JournalStyle,
@@ -118,20 +118,33 @@ export const MainPlotlyChart: React.FC<MainPlotlyChartProps> = ({
 
       const c = theme.colors[procIdx % theme.colors.length];
       procIdx++;
-      return {
+      const trace: Plotly.Data = {
         type: "scatter",
-        mode: s.show_markers ? "lines+markers" : "lines",
+        mode: s.show_markers || s.y_err ? "lines+markers" : "lines",
         name: s.name,
         x: s.x,
         y: s.y,
         yaxis: s.yaxis === "y2" ? "y2" : "y",
-        marker: { color: c, size: 5 },
+        marker: { color: c, size: s.y_err ? 7 : 5 },
         line: {
           color: c,
           width: s.kind === "component" ? 1.4 : theme.lw,
           dash: s.kind === "component" ? "dash" : dashMap[s.line_style] || "solid",
         },
+        ...(s.y_err && s.y_err.length === s.y.length
+          ? {
+              error_y: {
+                type: "data" as const,
+                array: s.y_err,
+                visible: true,
+                color: c,
+                thickness: 1.4,
+                width: 4,
+              },
+            }
+          : {}),
       };
+      return trace;
     });
 
     const annotations: Partial<Plotly.Annotations>[] =
@@ -415,4 +428,115 @@ export const MiniTaucChart: React.FC<MiniTaucChartProps> = ({ panel, journalStyl
   }, []);
 
   return <div ref={divRef} className="h-[210px] w-full" />;
+};
+
+export const SensitivityStripChart: React.FC<{
+  sensitivity: SensitivityAnalysis;
+  journalStyle: JournalStyle;
+}> = ({ sensitivity, journalStyle }) => {
+  const divRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = divRef.current;
+    if (!el || !sensitivity.trials.length) return;
+    const theme = JOURNAL_THEME[journalStyle];
+
+    const vals = sensitivity.trials.map((t) => t.value);
+    const labels = sensitivity.trials.map(
+      (t) => `${t.label}<br>值=${t.value} ${sensitivity.unit} (R²=${t.r_squared})`
+    );
+    const yJitter = sensitivity.trials.map((_, i) => ((i % 5) - 2) * 0.14);
+
+    const traces: Plotly.Data[] = [
+      {
+        type: "scatter",
+        mode: "markers",
+        name: "可行选区试验",
+        x: vals,
+        y: yJitter,
+        text: labels,
+        hovertemplate: "%{text}<extra></extra>",
+        marker: {
+          color: "#1D4ED8",
+          size: 7.5,
+          opacity: 0.78,
+          line: { color: "#FFFFFF", width: 0.8 },
+        },
+      },
+      {
+        type: "scatter",
+        mode: "markers",
+        name: "当前主结果",
+        x: [sensitivity.nominal_value],
+        y: [0],
+        hovertemplate: `当前主结果: ${sensitivity.nominal_value} ${sensitivity.unit}<extra></extra>`,
+        marker: {
+          color: "#DC2626",
+          size: 10,
+          symbol: "diamond",
+          line: { color: "#FFFFFF", width: 1 },
+        },
+      },
+    ];
+
+    const loBand = sensitivity.nominal_value - sensitivity.selection_se;
+    const hiBand = sensitivity.nominal_value + sensitivity.selection_se;
+
+    const layout: Partial<Plotly.Layout> = {
+      paper_bgcolor: "#FFFFFF",
+      plot_bgcolor: "#FFFFFF",
+      font: { family: theme.font, size: 10.5, color: "#0F172A" },
+      margin: { t: 10, r: 16, b: 36, l: 16 },
+      showlegend: false,
+      shapes: [
+        {
+          type: "rect",
+          xref: "x",
+          yref: "paper",
+          x0: loBand,
+          x1: hiBand,
+          y0: 0.08,
+          y1: 0.92,
+          fillcolor: "rgba(29, 78, 216, 0.10)",
+          line: { width: 0 },
+        },
+        {
+          type: "line",
+          xref: "x",
+          yref: "paper",
+          x0: sensitivity.nominal_value,
+          x1: sensitivity.nominal_value,
+          y0: 0.05,
+          y1: 0.95,
+          line: { color: "#DC2626", width: 1.5, dash: "dash" },
+        },
+      ],
+      xaxis: {
+        title: {
+          text: `${sensitivity.metric_label}${sensitivity.unit ? ` / (${sensitivity.unit})` : ""}（蓝色阴影 = ±1σ 选区误差带）`,
+          font: { size: 10.5 },
+        },
+        showline: true,
+        linecolor: "#0F172A",
+        linewidth: 1,
+        ticks: "outside",
+        gridcolor: "#F1F5F9",
+      },
+      yaxis: {
+        visible: false,
+        range: [-0.6, 0.6],
+      },
+    };
+
+    PlotlyRuntime.react(el, traces, layout, { responsive: true, displaylogo: false });
+  }, [sensitivity, journalStyle]);
+
+  useEffect(() => {
+    const el = divRef.current;
+    return () => {
+      if (el) PlotlyRuntime.purge(el);
+    };
+  }, []);
+
+  return <div ref={divRef} className="h-[118px] w-full" />;
 };

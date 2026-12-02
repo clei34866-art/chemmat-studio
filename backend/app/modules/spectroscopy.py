@@ -13,6 +13,7 @@ from app.core.diagnostics import (
 )
 from app.core.fitting import linear_fit_with_errors, make_multi_pv_model_and_jac, nlls_fit_with_errors, pseudo_voigt
 from app.core.parser import parse_tabular_bytes
+from app.core.sensitivity import sweep_tauc_sensitivity
 from app.schemas.models import (
     FitParameter,
     FitReport,
@@ -443,6 +444,7 @@ def process_spectroscopy(
     kubelka_munk: bool = False,
     tauc_emin: float | None = None,
     tauc_emax: float | None = None,
+    enable_sensitivity: bool = True,
     skip_rows: int | None = None,
     ground_truth: dict[str, Any] | None = None,
 ) -> ModuleProcessResponse:
@@ -518,6 +520,21 @@ def process_spectroscopy(
         edge_ev = float(primary["edge_ev"])
         lin = primary["lin"]
         q_warnings: list[QualityWarning] = list(primary["warnings"])
+        sat_mask_primary = np.zeros(len(y_ord), dtype=bool) if kubelka_munk else (y_ord > 2.0)
+        sensitivity = (
+            sweep_tauc_sensitivity(
+                hv,
+                primary["tauc_y"],
+                sat_mask_primary,
+                e_lo=e_lo,
+                e_hi=e_hi,
+                nominal_eg=eg,
+                nominal_fit_se=eg_se,
+                nominal_r2=float(lin["r_squared"]),
+            )
+            if enable_sensitivity
+            else None
+        )
 
         gt_comp = None
         if ground_truth and "band_gap_ev" in ground_truth:
@@ -602,6 +619,7 @@ def process_spectroscopy(
             quality_warnings=q_warnings,
             comparison_panels=comparison_panels,
             urbach_energy=urbach,
+            sensitivity=sensitivity,
         )
 
     # Branch 2: Raman / FTIR / UV-Vis Absorption Peak & Baseline Processing

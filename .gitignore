@@ -28,3 +28,6 @@ Thumbs.db
 backend/tests/real_data/*
 !backend/tests/real_data/README.md
 !backend/tests/real_data/manifest.example.json
+
+# Local-first Sample Library SQLite database & attached lab blobs (never upload to git/cloud)
+backend/data/

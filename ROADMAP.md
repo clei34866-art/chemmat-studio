@@ -34,6 +34,17 @@
 
 ---
 
+## 一期修订（v0.1 第二阶段）：选区敏感性分析、处理配方、批量趋势与本地样品库
+
+| 任务项 | 核心交付 | 验收与实测结果 | 当前状态 |
+|---|---|---|---|
+| **S2-1 选区敏感性分析（P1 亮点）** | `backend/app/core/sensitivity.py` 真实扫描可行拟合窗与背底参数（UV-Vis Tauc / XRD / XPS / XY / EIS），报告 `值 ± σ_拟合（拟合）± σ_选区（选区）`、合成总误差、IQR 与 Plotly 分布带图 | *Nature Comm.* 5 类真数据实测均在 `0.00–0.12s` 完成（如 TiO₂ UV-Vis `2.686 ± 0.036（拟合）± 0.061（选区）eV`）；支持界面开关 `enable_sensitivity` | **已完成** |
+| **S2-2 处理配方 JSON（P2）** | `chemmat-recipe/1.0` 导出/校验/导入一键复现（完整记录模块、期刊风格、全量参数、手动补峰与文件 SHA-256 指纹） | `/api/recipe/validate` + XRD 复现单测实测 $R^2$、峰表与敏感性报告逐位一致 | **已完成** |
+| **S2-3 批量处理与双误差棒趋势图（P2）** | `backend/app/modules/batch.py` + `BatchTrendView.tsx` 同一配方批量处理多样品，自动提取指标与双误差棒（拟合+选区），输出线性趋势拟合、残差与纯白底 PNG/SVG/PDF/CSV | 合成掺杂 ZnO $E_g(x)=3.30-0.08x$ 趋势斜率实测误差 `< 0.015`，纯白导出通过 | **已完成** |
+| **S2-4 本地优先样品库（P2）** | `backend/app/core/library.py`（SQLite `backend/data/chemmat_library.db`，`.gitignore` 忽略绝不上云）+ `SampleLibraryView.tsx`：元数据 CRUD、关联原始文件、保存分析记录与配方、一键回载工作台与送入批量趋势 | 全量 `38 passed, 1 skipped`；浏览器实操自测截图存档至 `qa-screenshots/stage2-*.png` | **已完成** |
+
+---
+
 ## 二期（Phase 2）：科研工作台升级（已取消排期，以后再议）
 
 > **范围变更说明**：按用户 2026-11-24 16:18 决定，本项目做到一期全部完成并开源发布即止；二期排期全部取消并作废，后续等用户明确指示后再议。

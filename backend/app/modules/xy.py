@@ -6,6 +6,7 @@ import numpy as np
 from app.core.diagnostics import detect_residual_systematics
 from app.core.fitting import linear_fit_with_errors
 from app.core.parser import parse_tabular_bytes
+from app.core.sensitivity import sweep_xy_linear_sensitivity
 from app.schemas.models import (
     FitParameter,
     FitReport,
@@ -43,6 +44,7 @@ def process_xy(
     fit_series_index: int = 0,
     x_label_override: str | None = None,
     y_label_override: str | None = None,
+    enable_sensitivity: bool = True,
     skip_rows: int | None = None,
     delimiter: str | None = None,
     ground_truth: dict[str, Any] | None = None,
@@ -93,6 +95,7 @@ def process_xy(
     table_columns = ["Item", "Value", "Std Error (±1σ)", "Unit"]
     table_rows: list[dict[str, Any]] = []
     gt_comp: dict[str, Any] | None = None
+    sensitivity = None
 
     if enable_linear_fit and fit_target_x is not None and fit_target_y is not None:
         mask = np.ones(len(fit_target_x), dtype=bool)
@@ -122,6 +125,11 @@ def process_xy(
         sys_warn = detect_residual_systematics(xf, res["residual"], context="XY 线性拟合")
         if sys_warn is not None:
             q_warnings.append(sys_warn)
+        sensitivity = (
+            sweep_xy_linear_sensitivity(xf, yf, nominal_slope=res["slope"], nominal_slope_se=res["slope_se"])
+            if enable_sensitivity
+            else None
+        )
         series_out.append(
             SeriesData(
                 name=f"Linear Fit ({fit_target_name})",
@@ -221,4 +229,5 @@ def process_xy(
         ground_truth_comparison=gt_comp,
         warnings=[f"{w.title}: {w.message}" for w in q_warnings],
         quality_warnings=q_warnings,
+        sensitivity=sensitivity,
     )

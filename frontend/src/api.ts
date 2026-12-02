@@ -1,8 +1,13 @@
 import type {
+  AnalysisRunRecord,
+  BatchTrendResponse,
   DetectResponse,
   JournalStyle,
   ModuleName,
   ModuleProcessResponse,
+  RecipeDocument,
+  SampleDetail,
+  SampleFileRecord,
   SyntheticDatasetResponse,
 } from "./types";
 
@@ -145,4 +150,198 @@ export async function measureManualContactAngle(
     throw new Error(err.detail || "手动测角失败");
   }
   return res.json();
+}
+
+// --- Stage 2: Recipe JSON, Batch Trend & Local Sample Library ---
+
+export async function sha256Hex(file: File): Promise<string> {
+  const buf = await file.arrayBuffer();
+  if (typeof crypto !== "undefined" && crypto.subtle) {
+    const hash = await crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(hash))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+  return "";
+}
+
+export function downloadRecipeJson(recipe: RecipeDocument): void {
+  const blob = new Blob([JSON.stringify(recipe, null, 2)], { type: "application/json" });
+  const safeName = (recipe.name || `chemmat_${recipe.module}_recipe`).replace(/[^A-Za-z0-9_\u4e00-\u9fa5-]+/g, "_");
+  triggerBlobDownload(blob, `${safeName}.chemmat-recipe.json`);
+}
+
+export async function validateRecipeJson(
+  recipe: RecipeDocument
+): Promise<{ valid: boolean; recipe: RecipeDocument; ignored_keys: string[] }> {
+  const res = await fetch("/api/recipe/validate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(recipe),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "配方 JSON 校验失败");
+  }
+  return res.json();
+}
+
+export async function processBatchTrendApi(
+  module: ModuleName,
+  files: File[],
+  params: Record<string, unknown>,
+  meta: { sample_label: string; x_value: number }[],
+  xAxisLabel: string,
+  metricKey: string
+): Promise<BatchTrendResponse> {
+  const fd = new FormData();
+  fd.append("module", module);
+  for (const f of files) {
+    fd.append("files", f);
+  }
+  fd.append("params_json", JSON.stringify(params));
+  fd.append("meta_json", JSON.stringify(meta));
+  fd.append("x_axis_label", xAxisLabel);
+  fd.append("metric_key", metricKey);
+  const res = await fetch("/api/batch/process", { method: "POST", body: fd });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "批量趋势处理失败");
+  }
+  return res.json();
+}
+
+export async function runLibraryBatchTrendApi(payload: {
+  module: ModuleName;
+  file_entries: { file_id: number; sample_label: string; x_value: number }[];
+  params: Record<string, unknown>;
+  x_axis_label: string;
+  metric_key: string;
+}): Promise<BatchTrendResponse> {
+  const res = await fetch("/api/library/batch-trend", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "样品库批量趋势处理失败");
+  }
+  return res.json();
+}
+
+export async function listLibrarySamples(q?: string, tag?: string): Promise<SampleDetail[]> {
+  const qs = new URLSearchParams();
+  if (q) qs.set("q", q);
+  if (tag) qs.set("tag", tag);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  const res = await fetch(`/api/library/samples${suffix}`);
+  if (!res.ok) throw new Error("读取本地样品库失败");
+  return res.json();
+}
+
+export async function createLibrarySample(payload: {
+  code: string;
+  name?: string;
+  formula?: string;
+  doping_value?: number | null;
+  doping_unit?: string;
+  calcination_temp_c?: number | null;
+  variable_name?: string;
+  variable_value?: number | null;
+  synthesis_notes?: string;
+  tags?: string[];
+}): Promise<SampleDetail> {
+  const res = await fetch("/api/library/samples", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "创建样品失败");
+  }
+  return res.json();
+}
+
+export async function updateLibrarySample(
+  sampleId: number,
+  payload: Record<string, unknown>
+): Promise<SampleDetail> {
+  const res = await fetch(`/api/library/samples/${sampleId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "更新样品失败");
+  }
+  return res.json();
+}
+
+export async function deleteLibrarySample(sampleId: number): Promise<void> {
+  const res = await fetch(`/api/library/samples/${sampleId}`, { method: "DELETE" });
+  if (!res.ok) throw new Error("删除样品失败");
+}
+
+export async function attachLibraryFile(
+  sampleId: number,
+  file: File,
+  module?: string,
+  subType?: string
+): Promise<SampleFileRecord> {
+  const fd = new FormData();
+  fd.append("file", file);
+  if (module) fd.append("module", module);
+  if (subType) fd.append("sub_type", subType);
+  const res = await fetch(`/api/library/samples/${sampleId}/files`, { method: "POST", body: fd });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "关联文件失败");
+  }
+  return res.json();
+}
+
+export async function fetchLibraryFileAsFile(fileRec: SampleFileRecord): Promise<File> {
+  const res = await fetch(`/api/library/files/${fileRec.id}/download`);
+  if (!res.ok) throw new Error("读取样品文件失败");
+  const blob = await res.blob();
+  return new File([blob], fileRec.filename, { type: blob.type || "text/csv" });
+}
+
+export async function deleteLibraryFile(fileId: number): Promise<void> {
+  const res = await fetch(`/api/library/files/${fileId}`, { method: "DELETE" });
+  if (!res.ok) throw new Error("删除文件失败");
+}
+
+export async function saveLibraryAnalysisRun(payload: {
+  sample_id: number;
+  file_id?: number | null;
+  module: ModuleName;
+  sub_type?: string | null;
+  recipe: Record<string, unknown>;
+  primary_metric_name: string;
+  primary_metric_value?: number | null;
+  fit_se?: number | null;
+  selection_se?: number | null;
+  r_squared?: number | null;
+  sensitivity_report?: string;
+  warning_count?: number;
+}): Promise<AnalysisRunRecord> {
+  const res = await fetch("/api/library/runs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "保存分析记录失败");
+  }
+  return res.json();
+}
+
+export async function deleteLibraryAnalysisRun(runId: number): Promise<void> {
+  const res = await fetch(`/api/library/runs/${runId}`, { method: "DELETE" });
+  if (!res.ok) throw new Error("删除分析记录失败");
 }
